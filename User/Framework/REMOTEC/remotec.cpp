@@ -298,15 +298,15 @@ void remotec::portSetCarMode(void)
 	switch (Control_Mode)
 	{
 	case KEY_MODE:
-		if (rc_ctrl.key.V.Is_Click_Once && Last_SportMode == SUIDONG)
+		if (rc_ctrl.key.V.Is_Click_Once && Last_MotionMode == FOLLOW)
 		{
-			SportMode = TUOLUO;
+			MotionMode = SPIN;
 		}
-		else if (rc_ctrl.key.V.Is_Click_Once && Last_SportMode == TUOLUO)
+		else if (rc_ctrl.key.V.Is_Click_Once && Last_MotionMode == SPIN)
 		{
-			SportMode = SUIDONG;
+			MotionMode = FOLLOW;
 		}
-		else SportMode = Last_SportMode;
+		else MotionMode = Last_MotionMode;
 
 		break;
 
@@ -314,18 +314,18 @@ void remotec::portSetCarMode(void)
 		switch (rc_ctrl.rc.mode_sw)
 		{
 		case 0:
-			SportMode = TUOLUO;
+			MotionMode = SPIN;
 			break;
 		case 1:
-			SportMode = SUIDONG;
+			MotionMode = FOLLOW;
 			break;
 		case 2:
-			SportMode = STOP;
+			MotionMode = STOP;
 			break;
 		}
 		break;
 	}
-	Last_SportMode = SportMode;
+	Last_MotionMode = MotionMode;
 }
 
 void remotec::portSetProtect(void)
@@ -335,15 +335,15 @@ void remotec::portSetProtect(void)
 	switch (Control_Mode)
 	{
 	case KEY_MODE:
-		if (rc_ctrl.key.G.Is_Click_Once && Last_ProtectMode != OPENFRIC)
+		if (rc_ctrl.key.G.Is_Click_Once && LastProtectMode != OPENFRIC)
 		{
 			ProtectMode = OPENFRIC;
 		}
-		else if (rc_ctrl.key.G.Is_Click_Once && Last_ProtectMode != CLOSEFRIC)
+		else if (rc_ctrl.key.G.Is_Click_Once && LastProtectMode != CLOSEFRIC)
 		{
 			ProtectMode = CLOSEFRIC;
 		}
-		else ProtectMode = Last_ProtectMode;
+		else ProtectMode = LastProtectMode;
 
 		break;
 	case RC_MODE:
@@ -353,7 +353,7 @@ void remotec::portSetProtect(void)
 			ProtectMode = CLOSEFRIC;
 		break;
 	}
-	Last_ProtectMode = ProtectMode;
+	LastProtectMode = ProtectMode;
 }
 
 uint8_t remotec::portIsZimiao(void)
@@ -385,7 +385,7 @@ uint8_t remotec::portIsRedrawing(void)
 
 void remotec::portSetHead(void)
 {
-	int16_t Target = Get_ChassisTarget();
+	int16_t Target = Get_ChassisTarget(); //这些东西为啥在gimbal里面呀？
 	portHandle(&rc_ctrl.key.X);
 	portHandle(&rc_ctrl.key.Q);
 	portHandle(&rc_ctrl.key.E);

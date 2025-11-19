@@ -167,7 +167,7 @@ void shootc::SetRammer(void)
 	{
 	case KEY_MODE:
 	{
-		if ( permit && GetFricStatus() && motors[1].is_online && motors[2].is_online && omni.fric_ram_status == OPENRAMMER)
+		if ( permit && GetFricStatus() && motors[1].is_online && motors[2].is_online && omni.fric_ram_status_ == OPENRAMMER)
 		{
 			speed_pids[RAM].WorkType = Ramp_e;
 			speed_pids[RAM].Target = ram_pos_pid.Out;
@@ -211,7 +211,7 @@ void shootc::SetRammer(void)
 	}
 	case RC_MODE:
 	{
-		if (permit & GetFricStatus() && motors[1].is_online && motors[2].is_online && omni.fric_ram_status == OPENRAMMER)
+		if (permit & GetFricStatus() && motors[1].is_online && motors[2].is_online && omni.fric_ram_status_ == OPENRAMMER)
 		{
 			speed_pids[RAM].WorkType = Ramp_e;
 			speed_pids[RAM].Target = ram_pos_pid.Out;
@@ -287,9 +287,9 @@ void shootc::Heat_Protect(void)
 
 	if (Heat_Cal > judge.cool_limit - 30)
 	{
-		permit = FORBID; //即将超热量，不允许发弹
+		permit = SHOOT_FORBID; //即将超热量，不允许发弹
 	}
-	else permit = PERMIT;
+	else permit = SHOOT_PERMIT;
 }
 
 void shootc::ControlLoop(void) //发弹主循环：模式切换和速率测试
@@ -301,7 +301,7 @@ void shootc::ControlLoop(void) //发弹主循环：模式切换和速率测试
 	}
 	FricControl();
 	Heat_Protect(); //热量超限保护 - 可选？
-	if (omni.AutoAim == 0 || omni.AutoAim == 1 && vision_packet.shoot ==1){ //自瞄模式下需要上位机发送射击指令
+	if (omni.auto_aim == 0 || omni.auto_aim == 1 && vision_packet.shoot ==1){ //自瞄模式下需要上位机发送射击指令
 		SetRammer(); //拨弹轮速度设置
 	}
 	Stuck_Check(); //卡弹检测

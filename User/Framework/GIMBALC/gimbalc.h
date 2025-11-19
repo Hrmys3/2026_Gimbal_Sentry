@@ -37,21 +37,30 @@ extern "C" {
 #define AUTOAIM_MODE 3
 
 //算法选择
-#define NORMAL 1 //普通PID
+#define NORMAL_PID 1 //普通PID
 #define MATLAB_PID 2 //MATLAB PID
 #define SLIDE 3 //滑模控制
 
 //模式赋值
 // #define ZIYOU  1
 #define STOP 1 //急停
-#define SUIDONG  3
-#define TUOLUO  2
-#define SPIN 4
-#define CAR_PROTECT 5
-#define RC_OFFLINE 6
+#define FOLLOW  3
+#define SPIN  2
+
+// #define SPIN 4
+// #define CAR_PROTECT 5
+// #define RC_OFFLINE 6
+//
+
+// enum ChassisMotionMode : int8_t //先不用这个，要改的比较多
+// {
+// 	STOP = 1,
+// 	FOLLOW = 3,
+// 	SPIN = 2
+// };
 
 //保护模式赋值
-#define PROTECT 4
+// #define PROTECT 4 //咋都没用呢！
 #define TOKEY 2
 #define OPENFRIC 3
 #define CLOSEFRIC 1
@@ -68,8 +77,8 @@ extern "C" {
 #define SERVO_ON 1
 
 //是否允许发弹
-#define FORBID 0
-#define PERMIT 1
+#define SHOOT_FORBID 0
+#define SHOOT_PERMIT 1
 
 //实际摩擦轮状态
 #define FRIC_OFF 0
@@ -88,10 +97,10 @@ void Set_YawTarget(float Target);
 class gimbalc
 {
 public:
-	float Chassis_DifGain = 15, ChassisYawTarget = 104.0f, YawBias, vz;
-	float Pih_EcdUpLimit = 170, Pih_EcdLowLimit = 120, Pih_GyrUpLimit = 24, Pih_GyrLowLimit = -24;
-	float YawTarget,PihTarget;
-	int8_t fric_ram_status, last_id,AutoAim;
+	float chassis_dif_gain = 15, chassis_yaw_target = 104.0f, yaw_bias, vz;
+	float pih_ecd_up_limit = 170, pih_ecd_low_limit = 120, pih_gyr_up_limit = 24, pih_gyr_low_limit = -24;
+	float yaw_target, pih_target;
+	int8_t fric_ram_status_, last_id, auto_aim;
 
 	void Printf_Test(void);
 	void ControlLoop(void);
@@ -117,19 +126,28 @@ public:
 	SMC YawSMC{20, 150, 0, 0.01, 21, 27, 16384, 0.7, 1};
 	gimbalc();
 private:
-	bool CAN2_Status;
-	int8_t warning,Last_Warning,SportMode,Last_SportMode,is_online,Protect_flag,Last_ProtectFlag;
-	int8_t last_ID,lost_timer;
+	bool chassis_comm_status_;
+	int8_t warning_,last_warning_,is_online,protect_flag_,Last_ProtectFlag;
 
-	void Protect_Mode();
-	void ParamChoose(int8_t mode);
-	void ChassisComLoop();
-	void AlgorithmCompute();
-	void SetWithRC(void);
+	// ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_;
+	int8_t chassis_motion_mode_, last_chassis_motion_mode_;
+
+	int8_t last_id_,vision_lost_timer_;
+	//warning好像是shoot相关的
+
+	void ProtectMode();
+	void ControllerParamChoose(int8_t mode); //不同操作模式使用不同控制器参数
+	void SendChassisData();
+	void ControllerCompute();
+	void UpdateTarget(void);
 	void TargetInit(void);
-	void CurrentCompute();
-	void Pih_Limit();
-	void Yaw_EcdClean(void);
+	void SendCurrent();
+	void PitchTargetLimit();
+	void YawEcdClean(void);
+
+	//诶我靠，这老云台代码咋这么乱，新增一些函数
+
+	// void GetMeasure();
 };
 extern gimbalc omni;
 #ifdef __cplusplus

@@ -129,10 +129,10 @@ class remotec {
 	float vx = 0;
 	float vy = 0;
 //	float vz = 0;
-	int8_t SportMode;
-	int8_t Last_SportMode = SUIDONG;
+	int8_t MotionMode;
+	int8_t Last_MotionMode = FOLLOW;
 	int8_t ProtectMode ;
-	int8_t Last_ProtectMode = OPENFRIC;
+	int8_t LastProtectMode = OPENFRIC;
 
 	uint8_t portIsZimiao(void);
 	uint8_t portIsRedrawing(void);

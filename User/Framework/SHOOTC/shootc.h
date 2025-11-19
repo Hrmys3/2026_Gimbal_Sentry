@@ -36,9 +36,9 @@ class shootc
 	float SHOOT_SPEED = 6200;
 	Motor motors[3]
 	{
-		{ECD_MODE,NORMAL,&hcan1,36.0,8192.0f,1,CAN_RAM_ID},
-		{ECD_MODE,NORMAL,&hcan1,1.0,8192.0f,1,CAN_FRIC_LEFT_ID},
-		{ECD_MODE,NORMAL,&hcan1,1.0,8192.0f,1,CAN_FRIC_RIGHT_ID}
+		{ECD_MODE,NORMAL_PID,&hcan1,36.0,8192.0f,1,CAN_RAM_ID},
+		{ECD_MODE,NORMAL_PID,&hcan1,1.0,8192.0f,1,CAN_FRIC_LEFT_ID},
+		{ECD_MODE,NORMAL_PID,&hcan1,1.0,8192.0f,1,CAN_FRIC_RIGHT_ID}
 	};
 	NormalPID ram_pos_pid{1.5,0,0.05,300};
 	NormalPID speed_pids[3]
