@@ -230,7 +230,7 @@ void remotec::portHandle(Key_State* port)
 
 void remotec::portSetYawSpeed(void)
 {
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 	case KEY_MODE:
 		if (abs(rc_ctrl.mouse.x) < 50)
@@ -247,7 +247,7 @@ void remotec::portSetYawSpeed(void)
 
 void remotec::portSetPihSpeed(void)
 {
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 	case KEY_MODE:
 		if (abs(rc_ctrl.mouse.y) < 50)
@@ -263,7 +263,7 @@ void remotec::portSetPihSpeed(void)
 
 void remotec::portSetVx(void)
 {
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 	case KEY_MODE:
 		vx = (rc_ctrl.key.D - rc_ctrl.key.A) * 80.0; //这儿后期加等级分档位
@@ -278,7 +278,7 @@ void remotec::portSetVx(void)
 
 void remotec::portSetVy(void)
 {
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 	case KEY_MODE:
 		vy = (rc_ctrl.key.W - rc_ctrl.key.S) * 80.0;
@@ -295,18 +295,18 @@ void remotec::portSetCarMode(void)
 {
 	portHandle(&rc_ctrl.key.V);
 	portHandle(&rc_ctrl.key.F);
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 	case KEY_MODE:
-		if (rc_ctrl.key.V.Is_Click_Once && Last_MotionMode == FOLLOW)
+		if (rc_ctrl.key.V.Is_Click_Once && last_chassis_motion_mode_ == FOLLOW)
 		{
-			MotionMode = SPIN;
+			chassis_motion_mode_ = SPIN;
 		}
-		else if (rc_ctrl.key.V.Is_Click_Once && Last_MotionMode == SPIN)
+		else if (rc_ctrl.key.V.Is_Click_Once && last_chassis_motion_mode_ == SPIN)
 		{
-			MotionMode = FOLLOW;
+			chassis_motion_mode_ = FOLLOW;
 		}
-		else MotionMode = Last_MotionMode;
+		else chassis_motion_mode_ = last_chassis_motion_mode_;
 
 		break;
 
@@ -314,25 +314,25 @@ void remotec::portSetCarMode(void)
 		switch (rc_ctrl.rc.mode_sw)
 		{
 		case 0:
-			MotionMode = SPIN;
+			chassis_motion_mode_ = SPIN;
 			break;
 		case 1:
-			MotionMode = FOLLOW;
+			chassis_motion_mode_ = FOLLOW;
 			break;
 		case 2:
-			MotionMode = STOP;
+			chassis_motion_mode_ = OFF;
 			break;
 		}
 		break;
 	}
-	Last_MotionMode = MotionMode;
+	last_chassis_motion_mode_ = chassis_motion_mode_;
 }
 
 void remotec::portSetProtect(void)
 {
 	portHandle(&rc_ctrl.key.G);
 	portHandle(&rc_ctrl.key.F);
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 	case KEY_MODE:
 		if (rc_ctrl.key.G.Is_Click_Once && LastProtectMode != OPENFRIC)
@@ -358,7 +358,7 @@ void remotec::portSetProtect(void)
 
 uint8_t remotec::portIsZimiao(void)
 {
-	switch (Control_Mode)
+	switch (control_mode_)
 	{
 		case RC_MODE:
 		{
@@ -385,37 +385,42 @@ uint8_t remotec::portIsRedrawing(void)
 
 void remotec::portSetHead(void)
 {
-	int16_t Target = Get_ChassisTarget(); //这些东西为啥在gimbal里面呀？
+	int16_t Target = GetChassisTarget(); //这些东西为啥在gimbal里面呀？
 	portHandle(&rc_ctrl.key.X);
 	portHandle(&rc_ctrl.key.Q);
 	portHandle(&rc_ctrl.key.E);
 	if (rc_ctrl.key.Q.Is_Click_Once)
 	{
-		Set_ChassisTarget(Target + 45);
+		SetChassisTarget(Target + 45);
 	}
 
 	if (rc_ctrl.key.E.Is_Click_Once)
 	{
-		Set_ChassisTarget(Target - 45);
+		SetChassisTarget(Target - 45);
 	}
 
 	if (rc_ctrl.key.X.Is_Click_Once)
 	{
-		Set_YawTarget(180);
-		Set_ChassisTarget(Target + 180);
+		SetYawTarget(180);
+		SetChassisTarget(Target + 180);
 	}
 }
 
-void remotec::Swich_ControlMode(void)
+void remotec::SwitchControlMode(void)
 {
 	switch (rc_ctrl.rc.mode_sw)
 	{
-	case TOKEY:
-		//Control_Mode = KEY_MODE;
-		break;
-	default:
-		Control_Mode = RC_MODE;
-		break;
+	// case TOKEY:
+	// 	//Control_Mode = KEY_MODE;
+	// 	break;
+	// default:
+	// 	Control_Mode = RC_MODE;
+	// 	break;
+		case 0:
+		case 1:
+		case 2:
+			control_mode_ = RC_MODE;
+			break;
 	}
 }
 
@@ -433,7 +438,7 @@ void remotec::update()
 		RC_GetNewData = 51;
 	}
 
-	Swich_ControlMode();
+	SwitchControlMode();
 	portSetProtect();
 	portSetCarMode();
 	portSetVx();

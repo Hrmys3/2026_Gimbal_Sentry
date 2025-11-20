@@ -119,7 +119,8 @@ class remotec {
 	//遥控控制变量
 	RC_ctrl_t rc_ctrl;
 	uint32_t RC_GetNewData = 0;//检测键值是否在发送/更新
-	uint8_t Control_Mode = RC_MODE; //一般默认遥控器控制
+	// int8_t control_mode_ = RC_MODE; //一般默认遥控器控制
+	ControlMode control_mode_ = RC_MODE;
 	bool is_online = 0;
 
 	void RC_DataHandle();
@@ -129,8 +130,11 @@ class remotec {
 	float vx = 0;
 	float vy = 0;
 //	float vz = 0;
-	int8_t MotionMode;
-	int8_t Last_MotionMode = FOLLOW;
+	// int8_t chassis_motion_mode_;
+	// int8_t last_chassis_motion_mode_ = FOLLOW;
+	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
+
+
 	int8_t ProtectMode ;
 	int8_t LastProtectMode = OPENFRIC;
 
@@ -150,7 +154,7 @@ class remotec {
 	void portSetCarMode(void);
 	void portSetProtect(void);
 	void portSetHead(void);
-	void Swich_ControlMode(void);
+	void SwitchControlMode(void);
 };
 extern remotec MyRemote;
 #ifdef __cplusplus

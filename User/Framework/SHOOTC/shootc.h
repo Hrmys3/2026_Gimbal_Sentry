@@ -12,6 +12,7 @@
 #include "drv_can.h"
 #include "gimbalc.h"
 #include "packet.hpp"
+#include "motor_gm6020.h"
 
 #define RAM 0
 #define FRIC_L 1

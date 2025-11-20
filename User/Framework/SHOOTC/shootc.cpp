@@ -47,11 +47,11 @@ shootc::shootc()
 
 void shootc::FricControl(void)
 {
-	motors[FRIC_L].update_angle();
-	motors[FRIC_R].update_angle();
+	motors[FRIC_L].UpdateMeasureAngle();
+	motors[FRIC_R].UpdateMeasureAngle();
 
-	speed_pids[FRIC_L].Update(motors[FRIC_L].Motor_Speed);
-	speed_pids[FRIC_R].Update(motors[FRIC_R].Motor_Speed);
+	speed_pids[FRIC_L].Update(motors[FRIC_L].measure_speed_);
+	speed_pids[FRIC_R].Update(motors[FRIC_R].measure_speed_);
 
 	speed_pids[FRIC_L].GetOutput();
 	speed_pids[FRIC_R].GetOutput();
@@ -102,7 +102,7 @@ void shootc::RamSpeedTarget(float Ram_Speed, int8_t mode) //bug:有时候目标�
 			ram_pos_pid.Err_all = 0;
 			ram_pos_pid.LastInput = 0;
 			speed_pids[RAM].Err_all = 0;
-			motors[RAM].clear(); //这些东西先都置零
+			motors[RAM].Clear(); //这些东西先都置零
 		}
 		rammer_flag++; //flag记1，单发模式
 		ram_pos_pid.Target = 0 + rammer_flag * 45; //只转45度
@@ -111,7 +111,7 @@ void shootc::RamSpeedTarget(float Ram_Speed, int8_t mode) //bug:有时候目标�
 
 void shootc::Stuck_Check(void)
 {
-	int16_t Current = motors[RAM].Torque;
+	int16_t Current = motors[RAM].torque_can_;
 	// usart_printf("%d,%d\r\n", Current, stack_time);
 	if (Current > 5000) //堵转
 	{
@@ -155,7 +155,7 @@ void shootc::Heat_Calculate() //这个函数重构后放哪里？先放shoot里�
 void shootc::SetRammer(void)
 {
 	// motors[0].update_angle();
-	speed_pids[RAM].Update(motors[RAM].Motor_Speed);
+	speed_pids[RAM].Update(motors[RAM].measure_speed_);
 	speed_pids[RAM].GetOutput();
 
 	MyRemote.portHandle(&MyRemote.rc_ctrl.key.Q);
@@ -163,11 +163,11 @@ void shootc::SetRammer(void)
 	int16_t RammerSpeed = 10;
 	Channel_Max = 120.0f; //最大拨弹速度-遥控器
 
-	switch (MyRemote.Control_Mode)
+	switch (MyRemote.control_mode_)
 	{
 	case KEY_MODE:
 	{
-		if ( permit && GetFricStatus() && motors[1].is_online && motors[2].is_online && omni.fric_ram_status_ == OPENRAMMER)
+		if ( permit && GetFricStatus() && motors[1].is_motor_online_ && motors[2].is_motor_online_ && omni.fric_ram_status_ == OPENRAMMER)
 		{
 			speed_pids[RAM].WorkType = Ramp_e;
 			speed_pids[RAM].Target = ram_pos_pid.Out;
@@ -185,8 +185,8 @@ void shootc::SetRammer(void)
 				RamSpeedTarget(RammerSpeed, 2);
 			}
 
-			motors[RAM].update_angle();
-			ram_pos_pid.Update(motors[RAM].Motor_Angle);
+			motors[RAM].UpdateMeasureAngle();
+			ram_pos_pid.Update(motors[RAM].measure_angle_);
 			ram_pos_pid.GetOutput();
 
 			if (Channel_Now == Channel_Last && Channel_Now != 0)
@@ -211,7 +211,7 @@ void shootc::SetRammer(void)
 	}
 	case RC_MODE:
 	{
-		if (permit & GetFricStatus() && motors[1].is_online && motors[2].is_online && omni.fric_ram_status_ == OPENRAMMER)
+		if (permit & GetFricStatus() && motors[1].is_motor_online_ && motors[2].is_motor_online_ && omni.fric_ram_status_ == OPENRAMMER)
 		{
 			speed_pids[RAM].WorkType = Ramp_e;
 			speed_pids[RAM].Target = ram_pos_pid.Out;
@@ -231,8 +231,8 @@ void shootc::SetRammer(void)
 				RamSpeedTarget(RammerSpeed, 2);
 			}
 
-			motors[RAM].update_angle();
-			ram_pos_pid.Update(motors[RAM].Motor_Angle);
+			motors[RAM].UpdateMeasureAngle();
+			ram_pos_pid.Update(motors[RAM].measure_angle_);
 			ram_pos_pid.GetOutput();
 
 			if (Channel_Now == Channel_Last && Channel_Now != 0)
@@ -255,13 +255,13 @@ void shootc::SetRammer(void)
 		break;
 	}
 	}
-	if(!motors[1].is_online && !motors[2].is_online)
+	if(!motors[1].is_motor_online_ && !motors[2].is_motor_online_)
 	{
 		ram_pos_pid.Target = 0;
 		ram_pos_pid.Err_all = 0;
 		speed_pids[RAM].Err_all = 0;
 		rammer_flag = 0;
-		motors[RAM].clear();
+		motors[RAM].Clear();
 	}
 }
 
@@ -301,7 +301,7 @@ void shootc::ControlLoop(void) //发弹主循环：模式切换和速率测试
 	}
 	FricControl();
 	Heat_Protect(); //热量超限保护 - 可选？
-	if (omni.auto_aim == 0 || omni.auto_aim == 1 && vision_packet.shoot ==1){ //自瞄模式下需要上位机发送射击指令
+	if (omni.control_mode_ == KEY_MODE || omni.control_mode_ == RC_MODE || omni.control_mode_ == AUTOAIM_MODE && vision_packet.shoot ==1){ //自瞄模式下需要上位机发送射击指令
 		SetRammer(); //拨弹轮速度设置
 	}
 	Stuck_Check(); //卡弹检测

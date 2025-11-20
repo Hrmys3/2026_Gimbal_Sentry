@@ -49,7 +49,7 @@ else ()
 endif ()
 
 include_directories(${includes})
-include_directories(User/Framework/ User/Framework/PID User/Framework/REMOTEC User/Framework/LED
+include_directories(User/Framework/ User/Framework/MOTOR User/Framework/PID User/Framework/REMOTEC User/Framework/LED
         User/Tasks User/Framework/DEBUG User/MCUDriver/REMOTEC User/Framework/SHOOTC
         User/MCUDriver/CAN User/MCUDriver/POWER  User/MCUDriver/POWER User/MCUDriver/LED User/MCUDriver/LASER
         User/MCUDriver/TIM5  User/Framework/IMUC User/Framework/GIMBALC PID_stm32/

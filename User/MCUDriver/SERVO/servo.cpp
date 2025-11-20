@@ -2,7 +2,7 @@
 // Created by LENOVO on 2023/3/2.
 //
 #include "servo.h"
-#include "gimbalc.h"
+// #include "gimbalc.h"
 #include "tim.h"
 
 extern TIM_HandleTypeDef htim8;
@@ -16,7 +16,7 @@ void Servo_StartPWM(void)
 
 void  Servo_off(void)
 {
-	__HAL_TIM_SET_COMPARE(&htim8, TIM_CHANNEL_2, 19); //¶æ»ú×ª90¡ã
+	__HAL_TIM_SET_COMPARE(&htim8, TIM_CHANNEL_2, 19); //ï¿½ï¿½ï¿½×ª90ï¿½ï¿½
 	servo_status = SERVO_ON;
 }
 

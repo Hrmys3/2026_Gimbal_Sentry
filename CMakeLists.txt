@@ -50,7 +50,7 @@ else ()
 endif ()
 
 include_directories(Core/Inc Drivers/STM32F4xx_HAL_Driver/Inc Drivers/STM32F4xx_HAL_Driver/Inc/Legacy Drivers/CMSIS/Device/ST/STM32F4xx/Include Drivers/CMSIS/Include Middlewares/Third_Party/FreeRTOS/Source/include Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F Middlewares/ST/ARM/DSP/Inc USB_DEVICE/App USB_DEVICE/Target Middlewares/ST/STM32_USB_Device_Library/Core/Inc Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc)
-include_directories(User/Framework/ User/Framework/PID User/Framework/REMOTEC User/Framework/LED
+include_directories(User/Framework/ User/Framework/MOTOR User/Framework/PID User/Framework/REMOTEC User/Framework/LED
         User/Tasks User/Framework/DEBUG User/MCUDriver/REMOTEC User/Framework/SHOOTC
         User/MCUDriver/CAN User/MCUDriver/POWER  User/MCUDriver/POWER User/MCUDriver/LED User/MCUDriver/LASER
         User/MCUDriver/TIM5  User/Framework/IMUC User/Framework/GIMBALC PID_stm32/

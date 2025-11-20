@@ -16,7 +16,7 @@ void SMC::SMC_Tick(float angle_now,float angle_vel)
 
 	// static float last_speed = 0;
 	// float current_speed = omni.motors[0].Speed_Ecd;
-	float spin_bias = omni.motors[0].Speed_Ecd * 2	; //原本直接加在target上可行的值
+	float spin_bias = omni.motors[0].speed_ecd_ * 2	; //原本直接加在target上可行的值
 	// float spin_bias_dot = (current_speed - last_speed) * 0.025;
 
 	error = angle - target;
@@ -24,7 +24,7 @@ void SMC::SMC_Tick(float angle_now,float angle_vel)
 	target_ddot = (target - target_last) - target_dot;
 	target_dot = (target - target_last);
 	// if (MyRemote.ControlMode == AUTOAIM_MODE && MyRemote.MotionMode == TUOLUO) { //类似一种前馈补偿？
-	if (MyRemote.Control_Mode == AUTOAIM_MODE) {
+	if (MyRemote.control_mode_ == AUTOAIM_MODE) {
 		// error = angle  - target - spin_bias; //只在自瞄模式下使用前馈
 		// error_dot = ang_vel - target_dot + spin_bias;
 
