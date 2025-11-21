@@ -18,7 +18,7 @@
 #include "packet.hpp"
 #include "crc.h"
 
-remotec MyRemote;
+Remotec MyRemote;
 //receive data, 21bytes one frame, but set 36 bytes
 //接收原始数据，为21个字节，给了36个字节长度，防止DMA传输越界
 static uint8_t vt13_rx_buf[2][VT13_RX_BUF_NUM];
@@ -33,7 +33,7 @@ static uint8_t vt13_rx_buf[2][VT13_RX_BUF_NUM];
   * @param[in]      none
   * @retval         nonehh
   */
-void REMOTEC_Init(void)
+void RemotecInit(void)
 {
 	REMOTEIO_init(vt13_rx_buf[0], vt13_rx_buf[1], VT13_RX_BUF_NUM);
 }
@@ -75,7 +75,7 @@ void REMOTEC_UartIrqHandler(void)
 			__HAL_DMA_ENABLE(&hdma_usart6_rx);
 			if (this_time_rx_len == RC_FRAME_LENGTH)
 			{
-				MyRemote.vt13_to_rc(vt13_rx_buf[0]);
+				MyRemote.GetRcValueFromVt13(vt13_rx_buf[0]);
 			}
 		}
 		else
@@ -104,10 +104,10 @@ void REMOTEC_UartIrqHandler(void)
 			if (this_time_rx_len == RC_FRAME_LENGTH)
 			{
 				//处理遥控器数据
-				MyRemote.vt13_to_rc(vt13_rx_buf[1]);
+				MyRemote.GetRcValueFromVt13(vt13_rx_buf[1]);
 			}
 		}
-		MyRemote.RC_DataHandle();
+		MyRemote.SmallValueHandle();
 	}
 }
 
@@ -124,10 +124,10 @@ void REMOTEC_UartIrqHandler(void)
   * @param[out]     rc_ctrl: 遥控器数据指针
   * @retval         none
   */
-void remotec::vt13_to_rc( const uint8_t* VT13_buf)
+void Remotec::GetRcValueFromVt13( const uint8_t* VT13_buf)
 {
 	 // 检查输入指针是否为空
-    if (VT13_buf == NULL ||  &rc_ctrl == NULL)
+    if (VT13_buf == NULL ||  &rc_ctrl_ == NULL)
     {
         return;
     }
@@ -136,173 +136,172 @@ void remotec::vt13_to_rc( const uint8_t* VT13_buf)
 	if(VT13_buf[0] == 0xa9 && VT13_buf[1] == 0x53 && Verify_CRC16_Check_Sum(VT13_buf, 21))
 	{
 	// 从VT13_buf中解析通道0的值
-		rc_ctrl.rc.ch[0] = (VT13_buf[2] | (VT13_buf[3] << 8)) & 0x07ff;        //!< Channel 0
+		rc_ctrl_.rc.ch[0] = (VT13_buf[2] | (VT13_buf[3] << 8)) & 0x07ff;        //!< Channel 0
 	// 从VT13_buf中解析通道1的值
-		rc_ctrl.rc.ch[1] = ((VT13_buf[3] >> 3) | (VT13_buf[4] << 5)) & 0x07ff; //!< Channel 1
+		rc_ctrl_.rc.ch[1] = ((VT13_buf[3] >> 3) | (VT13_buf[4] << 5)) & 0x07ff; //!< Channel 1
 	// 从VT13_buf中解析通道2的值
-		rc_ctrl.rc.ch[2] = ((VT13_buf[4] >> 6) | (VT13_buf[5] << 2) |          //!< Channel 2
+		rc_ctrl_.rc.ch[2] = ((VT13_buf[4] >> 6) | (VT13_buf[5] << 2) |          //!< Channel 2
 													(VT13_buf[6] << 10)) & 0x07ff;
 	// 从VT13_buf中解析通道3的值
-		rc_ctrl.rc.ch[3] = ((VT13_buf[6] >> 1) | (VT13_buf[7] << 7)) & 0x07ff; //!< Channel 3
+		rc_ctrl_.rc.ch[3] = ((VT13_buf[6] >> 1) | (VT13_buf[7] << 7)) & 0x07ff; //!< Channel 3
 	// 从VT13_buf中解析模式开关的值
-		rc_ctrl.rc.mode_sw = ((VT13_buf[7] >> 4) & 0x0003);
+		rc_ctrl_.rc.mode_sw = ((VT13_buf[7] >> 4) & 0x0003);
 	// 从VT13_buf中解析停止按钮的值
-		rc_ctrl.rc.stop = ((VT13_buf[7] >> 6) & 0x01);
+		rc_ctrl_.rc.stop = ((VT13_buf[7] >> 6) & 0x01);
 	// 从VT13_buf中解析左按钮的值
-		rc_ctrl.rc.left_button = ((VT13_buf[7] >> 7) & 0x01);//fn
+		rc_ctrl_.rc.left_button = ((VT13_buf[7] >> 7) & 0x01);//fn
 	// 从VT13_buf中解析右按钮的值
-		rc_ctrl.rc.right_button = ((VT13_buf[8] >> 0) & 0x01);
+		rc_ctrl_.rc.right_button = ((VT13_buf[8] >> 0) & 0x01);
 	// 从VT13_buf中解析滚轮的值
-		rc_ctrl.rc.wheel = ((VT13_buf[8] >> 1) | (VT13_buf[9] << 7)) & 0x07FF;
+		rc_ctrl_.rc.wheel = ((VT13_buf[8] >> 1) | (VT13_buf[9] << 7)) & 0x07FF;
 	// 从VT13_buf中解析（扳机）的值
-		rc_ctrl.rc.shutter = (VT13_buf[9] >> 4) & 0x01;//扳机
+		rc_ctrl_.rc.shutter = (VT13_buf[9] >> 4) & 0x01;//扳机
 
 	// 从VT13_buf中解析鼠标X轴的值
-		rc_ctrl.mouse.x = (VT13_buf[10] | (VT13_buf[11] << 8));
+		rc_ctrl_.mouse.x = (VT13_buf[10] | (VT13_buf[11] << 8));
 	// 从VT13_buf中解析鼠标Y轴的值
-		rc_ctrl.mouse.y = (VT13_buf[12] | (VT13_buf[13] << 8));
+		rc_ctrl_.mouse.y = (VT13_buf[12] | (VT13_buf[13] << 8));
 	// 从VT13_buf中解析鼠标Z轴的值
-		rc_ctrl.mouse.z = (VT13_buf[14] | (VT13_buf[15] << 8));
+		rc_ctrl_.mouse.z = (VT13_buf[14] | (VT13_buf[15] << 8));
 
 	// 从VT13_buf中解析鼠标左键的状态
-		rc_ctrl.mouse.press_l.Now_State = (VT13_buf[16] >> 0) & 0x03;
+		rc_ctrl_.mouse.press_l.Now_State = (VT13_buf[16] >> 0) & 0x03;
 	// 从VT13_buf中解析鼠标右键的状态
-		rc_ctrl.mouse.press_r.Now_State = (VT13_buf[16] >> 2) & 0x03;
+		rc_ctrl_.mouse.press_r.Now_State = (VT13_buf[16] >> 2) & 0x03;
 	// 从VT13_buf中解析鼠标中键的状态
-		rc_ctrl.mouse.middle.Now_State = (VT13_buf[16] >> 4) & 0x03;
+		rc_ctrl_.mouse.middle.Now_State = (VT13_buf[16] >> 4) & 0x03;
 
 	// 从VT13_buf中解析键值
-		rc_ctrl.key.value = (VT13_buf[17] | (VT13_buf[18] << 8));
-		rc_ctrl.key.W = (rc_ctrl.key.value & 0x01);
-		rc_ctrl.key.S = (rc_ctrl.key.value & 0x02) >> 1;
-		rc_ctrl.key.A = (rc_ctrl.key.value & 0x04) >> 2;
-		rc_ctrl.key.D = (rc_ctrl.key.value & 0x08) >> 3;
-		rc_ctrl.key.SHIFT.Now_State = (rc_ctrl.key.value & 0x10) >> 4;
-		rc_ctrl.key.CONTRL.Now_State = (rc_ctrl.key.value & 0x20) >> 5;
-		rc_ctrl.key.Q.Now_State = (rc_ctrl.key.value & 0x40) >> 6;
-		rc_ctrl.key.E.Now_State = (rc_ctrl.key.value & 0x80) >> 7;
-		rc_ctrl.key.R.Now_State = (rc_ctrl.key.value & 0x100) >> 8;
-		rc_ctrl.key.F.Now_State = (rc_ctrl.key.value & 0x200) >> 9;
-		rc_ctrl.key.G.Now_State = (rc_ctrl.key.value & 0x400) >> 10;
-		rc_ctrl.key.Z.Now_State = (rc_ctrl.key.value & 0x800) >> 11;
-		rc_ctrl.key.X.Now_State = (rc_ctrl.key.value & 0x1000) >> 12;
-		rc_ctrl.key.C.Now_State = (rc_ctrl.key.value & 0x2000) >> 13;
-		rc_ctrl.key.V.Now_State = (rc_ctrl.key.value & 0x4000) >> 14;
-		rc_ctrl.key.B.Now_State = (rc_ctrl.key.value & 0x8000) >> 15;
+		rc_ctrl_.key.value = (VT13_buf[17] | (VT13_buf[18] << 8));
+		rc_ctrl_.key.W = (rc_ctrl_.key.value & 0x01);
+		rc_ctrl_.key.S = (rc_ctrl_.key.value & 0x02) >> 1;
+		rc_ctrl_.key.A = (rc_ctrl_.key.value & 0x04) >> 2;
+		rc_ctrl_.key.D = (rc_ctrl_.key.value & 0x08) >> 3;
+		rc_ctrl_.key.SHIFT.Now_State = (rc_ctrl_.key.value & 0x10) >> 4;
+		rc_ctrl_.key.CONTRL.Now_State = (rc_ctrl_.key.value & 0x20) >> 5;
+		rc_ctrl_.key.Q.Now_State = (rc_ctrl_.key.value & 0x40) >> 6;
+		rc_ctrl_.key.E.Now_State = (rc_ctrl_.key.value & 0x80) >> 7;
+		rc_ctrl_.key.R.Now_State = (rc_ctrl_.key.value & 0x100) >> 8;
+		rc_ctrl_.key.F.Now_State = (rc_ctrl_.key.value & 0x200) >> 9;
+		rc_ctrl_.key.G.Now_State = (rc_ctrl_.key.value & 0x400) >> 10;
+		rc_ctrl_.key.Z.Now_State = (rc_ctrl_.key.value & 0x800) >> 11;
+		rc_ctrl_.key.X.Now_State = (rc_ctrl_.key.value & 0x1000) >> 12;
+		rc_ctrl_.key.C.Now_State = (rc_ctrl_.key.value & 0x2000) >> 13;
+		rc_ctrl_.key.V.Now_State = (rc_ctrl_.key.value & 0x4000) >> 14;
+		rc_ctrl_.key.B.Now_State = (rc_ctrl_.key.value & 0x8000) >> 15;
 	// 从VT13_buf中解析CRC16校验和
-		rc_ctrl.crc16 = (VT13_buf[19] | (VT13_buf[20] << 8));
+		rc_ctrl_.crc16 = (VT13_buf[19] | (VT13_buf[20] << 8));
 
 	// 对解析出的通道值和滚轮值进行偏移调整
-		rc_ctrl.rc.ch[0] -= RC_CH_VALUE_OFFSET;
-		rc_ctrl.rc.ch[1] -= RC_CH_VALUE_OFFSET;
-		rc_ctrl.rc.ch[2] -= RC_CH_VALUE_OFFSET;
-		rc_ctrl.rc.ch[3] -= RC_CH_VALUE_OFFSET;
-		rc_ctrl.rc.wheel -= RC_CH_VALUE_OFFSET;
+		rc_ctrl_.rc.ch[0] -= RC_CH_VALUE_OFFSET;
+		rc_ctrl_.rc.ch[1] -= RC_CH_VALUE_OFFSET;
+		rc_ctrl_.rc.ch[2] -= RC_CH_VALUE_OFFSET;
+		rc_ctrl_.rc.ch[3] -= RC_CH_VALUE_OFFSET;
+		rc_ctrl_.rc.wheel -= RC_CH_VALUE_OFFSET;
 
-		RC_GetNewData = 0;
+		rc_get_new_data_ = 0;
 	}
 }
 
-void remotec::RC_DataHandle()
+void Remotec::SmallValueHandle()
 {
-	if (abs(rc_ctrl.rc.ch[0]) < 5)rc_ctrl.rc.ch[0] = 0;
-	if (abs(rc_ctrl.rc.ch[1]) < 5)rc_ctrl.rc.ch[1] = 0;
-	if (abs(rc_ctrl.rc.ch[2]) < 5)rc_ctrl.rc.ch[2] = 0;
-	if (abs(rc_ctrl.rc.ch[3]) < 5)rc_ctrl.rc.ch[3] = 0;
-	if (abs(rc_ctrl.rc.ch[0]) > 670 || abs(rc_ctrl.rc.ch[3]) > 670)
+	if (abs(rc_ctrl_.rc.ch[0]) < 5)rc_ctrl_.rc.ch[0] = 0;
+	if (abs(rc_ctrl_.rc.ch[1]) < 5)rc_ctrl_.rc.ch[1] = 0;
+	if (abs(rc_ctrl_.rc.ch[2]) < 5)rc_ctrl_.rc.ch[2] = 0;
+	if (abs(rc_ctrl_.rc.ch[3]) < 5)rc_ctrl_.rc.ch[3] = 0;
+	if (abs(rc_ctrl_.rc.ch[0]) > 670 || abs(rc_ctrl_.rc.ch[3]) > 670)
 	{
-		memset(&rc_ctrl, 0, sizeof(RC_ctrl_t)); //异常值
+		memset(&rc_ctrl_, 0, sizeof(RC_ctrl_t)); //异常值
 	}
 }
 
 /*
-	* @name   portHandle
+	* @name   portConinuityHandle
 	* @brief  非连续键值处理 即上一次是0，本次是1，判断为按了一次，用于处理状态切换等不适用于连续用手按的按键
 	* @param  port 键值状态结构体
   	* @retval None
 */
-void remotec::portHandle(Key_State* port)
+void Remotec::portContinuityHandle(Key_State* port)
 {
 	if (port->Now_State == 1 && port->Last_State == 0) port->Is_Click_Once = 1;
 	else port->Is_Click_Once = 0;
 	port->Last_State = port->Now_State;
 }
 
-void remotec::portSetYawSpeed(void)
+void Remotec::portSetYawSpeed(void)
 {
 	switch (control_mode_)
 	{
 	case KEY_MODE:
-		if (abs(rc_ctrl.mouse.x) < 50)
-			yaw_speed = -rc_ctrl.mouse.x * 0.5; //这儿后期加等级分档位
+		if (abs(rc_ctrl_.mouse.x) < 50)
+			yaw_speed_ = -rc_ctrl_.mouse.x * 0.5; //这儿后期加等级分档位
 		else
-			yaw_speed = -rc_ctrl.mouse.x * 2.0; //这儿后期加等级分档位
+			yaw_speed_ = -rc_ctrl_.mouse.x * 2.0; //这儿后期加等级分档位
 		break;
 	case RC_MODE:
-		yaw_speed = -rc_ctrl.rc.ch[0] * 360 / 660.0f;
+		yaw_speed_ = -rc_ctrl_.rc.ch[0] * 360 / 660.0f;
 		break;
 	}
-//	return yaw_speed;
 }
 
-void remotec::portSetPihSpeed(void)
+void Remotec::portSetPihSpeed(void)
 {
 	switch (control_mode_)
 	{
 	case KEY_MODE:
-		if (abs(rc_ctrl.mouse.y) < 50)
-			pih_speed = rc_ctrl.mouse.y * 0.5;
+		if (abs(rc_ctrl_.mouse.y) < 50)
+			pih_speed_ = rc_ctrl_.mouse.y * 0.5;
 		else
-			pih_speed = rc_ctrl.mouse.y * 1.5;
+			pih_speed_ = rc_ctrl_.mouse.y * 1.5;
 		break;
 	case RC_MODE:
-		pih_speed = rc_ctrl.rc.ch[1] * 360 / 660.0f;
+		pih_speed_ = rc_ctrl_.rc.ch[1] * 360 / 660.0f;
 		break;
 	}
 }
 
-void remotec::portSetVx(void)
+void Remotec::portSetVx(void)
 {
 	switch (control_mode_)
 	{
 	case KEY_MODE:
-		vx = (rc_ctrl.key.D - rc_ctrl.key.A) * 80.0; //这儿后期加等级分档位
-		if (rc_ctrl.key.SHIFT.Now_State == 1)
-			vx *= 2.4;
+		vx_ = (rc_ctrl_.key.D - rc_ctrl_.key.A) * 80.0; //这儿后期加等级分档位
+		if (rc_ctrl_.key.SHIFT.Now_State == 1)
+			vx_ *= 2.4;
 		break;
 	case RC_MODE:
-		vx = rc_ctrl.rc.ch[3] * 200.0f / 660.0f;
+		vx_ = rc_ctrl_.rc.ch[3] * 200.0f / 660.0f;
 		break;
 	}
 }
 
-void remotec::portSetVy(void)
+void Remotec::portSetVy(void)
 {
 	switch (control_mode_)
 	{
 	case KEY_MODE:
-		vy = (rc_ctrl.key.W - rc_ctrl.key.S) * 80.0;
-		if (rc_ctrl.key.SHIFT.Now_State == 1)
-			vy *= 2.4;
+		vy_ = (rc_ctrl_.key.W - rc_ctrl_.key.S) * 80.0;
+		if (rc_ctrl_.key.SHIFT.Now_State == 1)
+			vy_ *= 2.4;
 		break;
 	case RC_MODE:
-		vy = rc_ctrl.rc.ch[2] * 200.0f / 660.0f;
+		vy_ = rc_ctrl_.rc.ch[2] * 200.0f / 660.0f;
 		break;
 	}
 }
 
-void remotec::portSetCarMode(void)
+void Remotec::portSetCarMode(void)
 {
-	portHandle(&rc_ctrl.key.V);
-	portHandle(&rc_ctrl.key.F);
+	portContinuityHandle(&rc_ctrl_.key.V);
+	portContinuityHandle(&rc_ctrl_.key.F);
 	switch (control_mode_)
 	{
 	case KEY_MODE:
-		if (rc_ctrl.key.V.Is_Click_Once && last_chassis_motion_mode_ == FOLLOW)
+		if (rc_ctrl_.key.V.Is_Click_Once && last_chassis_motion_mode_ == FOLLOW)
 		{
 			chassis_motion_mode_ = SPIN;
 		}
-		else if (rc_ctrl.key.V.Is_Click_Once && last_chassis_motion_mode_ == SPIN)
+		else if (rc_ctrl_.key.V.Is_Click_Once && last_chassis_motion_mode_ == SPIN)
 		{
 			chassis_motion_mode_ = FOLLOW;
 		}
@@ -311,15 +310,18 @@ void remotec::portSetCarMode(void)
 		break;
 
 	case RC_MODE:
-		switch (rc_ctrl.rc.mode_sw)
+		switch (rc_ctrl_.rc.mode_sw)
 		{
 		case 0:
+			rc_protect_flag_ = RC_PROTECT_OFF;
 			chassis_motion_mode_ = SPIN;
 			break;
 		case 1:
+			rc_protect_flag_ = RC_PROTECT_OFF;
 			chassis_motion_mode_ = FOLLOW;
 			break;
 		case 2:
+			rc_protect_flag_ = RC_PROTECT_ON;
 			chassis_motion_mode_ = OFF;
 			break;
 		}
@@ -328,26 +330,27 @@ void remotec::portSetCarMode(void)
 	last_chassis_motion_mode_ = chassis_motion_mode_;
 }
 
-void remotec::portSetProtect(void)
+void Remotec::portSetProtect(void)
 {
-	portHandle(&rc_ctrl.key.G);
-	portHandle(&rc_ctrl.key.F);
+	portContinuityHandle(&rc_ctrl_.key.G);
+	portContinuityHandle(&rc_ctrl_.key.F);
 	switch (control_mode_)
 	{
 	case KEY_MODE:
-		if (rc_ctrl.key.G.Is_Click_Once && LastProtectMode != OPENFRIC)
+		if (rc_ctrl_.key.G.Is_Click_Once && LastProtectMode != OPENFRIC)
 		{
 			ProtectMode = OPENFRIC;
 		}
-		else if (rc_ctrl.key.G.Is_Click_Once && LastProtectMode != CLOSEFRIC)
+		else if (rc_ctrl_.key.G.Is_Click_Once && LastProtectMode != CLOSEFRIC)
 		{
 			ProtectMode = CLOSEFRIC;
 		}
 		else ProtectMode = LastProtectMode;
 
 		break;
+
 	case RC_MODE:
-		if(rc_ctrl.rc.shutter)
+		if(rc_ctrl_.rc.shutter)
 			ProtectMode = OPENFRIC;
 		else
 			ProtectMode = CLOSEFRIC;
@@ -356,20 +359,20 @@ void remotec::portSetProtect(void)
 	LastProtectMode = ProtectMode;
 }
 
-uint8_t remotec::portIsZimiao(void)
+uint8_t Remotec::portIsAutoAim(void)
 {
 	switch (control_mode_)
 	{
 		case RC_MODE:
 		{
-			if (rc_ctrl.rc.right_button == 1)
+			if (rc_ctrl_.rc.right_button == 1)
 				return 1;
 			else
 				return 0;
 		}
 		case KEY_MODE:
 		{
-			if (rc_ctrl.mouse.press_r.Now_State)
+			if (rc_ctrl_.mouse.press_r.Now_State)
 				return 0x01;  //带数字的自瞄
 			else
 				return 0;
@@ -377,38 +380,38 @@ uint8_t remotec::portIsZimiao(void)
 	}
 }
 
-uint8_t remotec::portIsRedrawing(void)
+uint8_t Remotec::portIsRedrawing(void)
 {
-	portHandle(&rc_ctrl.key.B);
-	return rc_ctrl.key.B.Now_State;
+	portContinuityHandle(&rc_ctrl_.key.B);
+	return rc_ctrl_.key.B.Now_State;
 }
 
-void remotec::portSetHead(void)
+void Remotec::portSetChassisFollow(void)
 {
-	int16_t Target = GetChassisTarget(); //这些东西为啥在gimbal里面呀？
-	portHandle(&rc_ctrl.key.X);
-	portHandle(&rc_ctrl.key.Q);
-	portHandle(&rc_ctrl.key.E);
-	if (rc_ctrl.key.Q.Is_Click_Once)
+	int16_t Target = GetChassisTarget();
+	portContinuityHandle(&rc_ctrl_.key.X);
+	portContinuityHandle(&rc_ctrl_.key.Q);
+	portContinuityHandle(&rc_ctrl_.key.E);
+	if (rc_ctrl_.key.Q.Is_Click_Once)
 	{
 		SetChassisTarget(Target + 45);
 	}
 
-	if (rc_ctrl.key.E.Is_Click_Once)
+	if (rc_ctrl_.key.E.Is_Click_Once)
 	{
 		SetChassisTarget(Target - 45);
 	}
 
-	if (rc_ctrl.key.X.Is_Click_Once)
+	if (rc_ctrl_.key.X.Is_Click_Once)
 	{
 		SetYawTarget(180);
 		SetChassisTarget(Target + 180);
 	}
 }
 
-void remotec::SwitchControlMode(void)
+void Remotec::SwitchControlMode(void)
 {
-	switch (rc_ctrl.rc.mode_sw)
+	switch (rc_ctrl_.rc.mode_sw) //目前调试时先只用遥控器模式，并把原键盘模式按键设置为保护模式
 	{
 	// case TOKEY:
 	// 	//Control_Mode = KEY_MODE;
@@ -424,18 +427,17 @@ void remotec::SwitchControlMode(void)
 	}
 }
 
-void remotec::update()
+void Remotec::Update() //最终调用的更新函数
 {
-	// usart_printf("%d\r\n",RC_GetNewData);
-	RC_GetNewData++;
-	if (RC_GetNewData > 50)
+	rc_get_new_data_++;
+	if (rc_get_new_data_ > 50)
 	{
 		is_rc_online_ = 0;
 	}
 	else is_rc_online_ = 1;
 
-	if (RC_GetNewData == 1000) {
-		RC_GetNewData = 51;
+	if (rc_get_new_data_ == 1000) {
+		rc_get_new_data_ = 51;
 	}
 
 	SwitchControlMode();
@@ -445,5 +447,5 @@ void remotec::update()
 	portSetVy();
 	portSetPihSpeed();
 	portSetYawSpeed();
-	portSetHead();
+	portSetChassisFollow();
 }

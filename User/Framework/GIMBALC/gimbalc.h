@@ -2,8 +2,8 @@
 // Created by mjw on 2022/9/19.
 //
 
-#ifndef ROBO_TEST_GIMBALC_H
-#define ROBO_TEST_GIMBALC_H
+#ifndef GIMBALC_H
+#define GIMBALC_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,43 +24,28 @@ extern "C" {
 //
 //#define GIMBAL OMNI
 
-//电机反馈选择
-// #define ECD_MODE 0 //ChassisYaw、fric和ram均采用编码器模式
-// #define GYR_MODE 1 //yaw和pitch均采用陀螺仪模式
 enum MeasureFeedbackMode : int8_t {
-	ECD_MODE = 0,
-	GYR_MODE = 1
+	ECD_MODE = 0, //ChassisYaw、fric和ram均采用编码器模式
+	GYR_MODE = 1  //yaw和pitch均采用陀螺仪模式
 };
 
-//选择是哪个角
-// #define YAW_ANGLE 1
-// #define PIH_ANGLE 2
-// #define RAM_ANGLE 3
 enum GimbalWhichAngle : int8_t { //单云台，不包含发射机构
 	YAW = 0,
 	PITCH = 1
 };
 
 enum ShootWhichAngle : int8_t {
-	RAMMER = 0,
+	RAM = 0,
 	FRIC_L = 1,
 	FRIC_R = 2
 };
 
-//选择操作模式
-// #define KEY_MODE 1
-// #define RC_MODE 2
-// #define AUTOAIM_MODE 3
 enum ControlMode : int8_t {
 	KEY_MODE = 1,
 	RC_MODE = 2,
 	AUTOAIM_MODE = 3
 };
 
-//控制器选择
-// #define NORMAL_PID 1 //普通PID
-// #define MATLAB_PID 2 //MATLAB PID
-// #define SLIDING 3 //滑模控制
 enum ControllerChoose : int8_t {
 	NORMAL_PID = 1,
 	MATLAB_PID = 2,
@@ -78,9 +63,9 @@ enum ControllerChoose : int8_t {
 // #define RC_OFFLINE 6
 //
 
-enum ChassisMotionMode : int8_t //先不用这个，要改的比较多
+enum ChassisMotionMode : int8_t
 {
-	OFF = 1,
+	OFF = 1, //目前使用vt13遥控器，将该键位设置为保护模式，故这里设置为OFF模式
 	FOLLOW = 3,
 	SPIN = 2
 };
@@ -90,57 +75,66 @@ enum ProtectFlag : int8_t {
 	PROTECT_OFF = 1,
 };
 
+enum RcProtectFlag : int8_t {
+	RC_PROTECT_ON = 0,
+	RC_PROTECT_OFF = 1
+};
+
 //保护模式赋值
 // #define PROTECT 4 //咋都没用呢！
-#define TOKEY 2
+#define TOKEY 2 //???
 #define OPENFRIC 3
 #define CLOSEFRIC 1
 // #define PROTECT_ON 0
 // #define PROTECT_OFF 1
 
-//摩擦轮状态
-#define CLOSERAMMER 0
-#define OPENRAMMER 1
-#define CRAZYRAMMER 2
+// //摩擦轮状态
+// #define CLOSERAMMER 0
+// #define OPENRAMMER 1
+// #define CRAZYRAMMER 2
+enum SetRammerStatus : int8_t {
+	CLOSE_RAM = 0,
+	OPEN_RAM = 1,
+	CRAZY_RAM = 2
+};
 
-// //舵机状态 为啥在这里啊？
-// #define SERVO_OFF 0
-// #define SERVO_ON 1
+enum IsFirePermitted : int8_t {
+	FIRE_FORBID = 0,
+	FIRE_PERMIT = 1
+};
 
-//是否允许发弹
-#define SHOOT_FORBID 0
-#define SHOOT_PERMIT 1
+enum GetFricStatus : int8_t {
+	FRIC_OFF = 0,
+	FRIC_ON = 1
+};
 
-//实际摩擦轮状态
-#define FRIC_OFF 0
-#define FRIC_ON 1
-
+//MATLAB_PID相关
 extern ExtU rtU;
 extern ExtY rtY;
 
 #define Pid_In rtU
-#define Pid_Out rtY //matlab生成的PID
+#define Pid_Out rtY
 
-//在键盘模式下的部分函数
+//以下是改变随动方向的函数接口
 int16_t GetChassisTarget(void);
 void SetChassisTarget(int16_t Target);
 void SetYawTarget(float Target);
 
-class gimbalc
+class Gimbalc
 {
 public:
 	ControlMode control_mode_;
 
 	float yaw_target_angle_, pitch_target_angle_;
-	float chassis_dif_gain_ = 15, chassis_yaw_target_ = 104.0f, yaw_bias_, chassis_vz_;
-	int8_t fric_ram_status_;
+	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 104.0f, yaw_bias_, chassis_vz_;
+	SetRammerStatus set_ram_status_;
 
 	Motor motors[2]
 	{
 		{GYR_MODE,SLIDING,&hcan2,1.0,8192.0f,1,CAN_YAW_RCV_ID},
 		{GYR_MODE,MATLAB_PID,&hcan1,1.0,8192.0f,-1,CAN_PIH_RCV_ID},
 	};
-//	NormalPID
+
 	NormalPID pos_pid[2]
 	{
 		{1,1,1,1},
@@ -152,27 +146,27 @@ public:
 		{1,1,1,1}
 	};
 	NormalPID ChassisYawPid{0.6,0.0,0.2,1000};
-// 	SMC
+
 	SMC YawSMC{20, 150, 0, 0.01, 21, 27, 16384, 0.7, 1};
 
-	gimbalc();
+	Gimbalc();
 
 	void PrintfTest(void);
 	void ControlLoop(void);
 
 private:
+	ProtectFlag protect_flag_, last_protect_flag_;
+
 	int8_t is_gimbal_online_;
+	RcProtectFlag rc_protect_flag_;
 	float pih_ecd_up_limit_ = 170, pih_ecd_low_limit_ = 120, pih_gyr_up_limit_ = 24, pih_gyr_low_limit_ = -24;
 
 	//底盘相关
 	bool chassis_comm_status_;
 	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_;
-	// int8_t chassis_motion_mode_, last_chassis_motion_mode_;
 
 	//发射机构相关
-	int8_t warning_, last_warning_;
-	int8_t protect_flag_, last_protect_flag_;
-	//warning好像是shoot相关的？
+	int8_t warning_, last_warning_; //?
 
 	//视觉相关
 	int8_t last_vision_id_, vision_lost_timer_;
@@ -182,7 +176,7 @@ private:
 	void YawEcdClean(void);
 
 	void UpdateTarget(void);
-	void ControllerParamChoose(int8_t control_mode); //不同操作模式使用不同控制器参数
+	void ControllerParamChoose(int8_t control_mode);
 	void ControllerCompute();
 
 	void ProtectMode();
@@ -190,14 +184,11 @@ private:
 	void SendChassisData();
 	void SendCurrent();
 
-	//诶我靠，这老云台代码咋这么乱，新增一些函数
-
-	// void GetMeasure();
 };
 
-extern gimbalc omni;
+extern Gimbalc gimbal;
 #ifdef __cplusplus
 }
 
 #endif
-#endif //ROBO_TEST_GIMBALC_H
+#endif //GIMBALC_H

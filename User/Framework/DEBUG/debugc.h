@@ -2,8 +2,8 @@
 // Created by LENOVO on 2022/9/6.
 //
 
-#ifndef ROBO_TEST_CORE_INC_UART8_H_
-#define ROBO_TEST_CORE_INC_UART8_H_
+#ifndef DEBUGC_H
+#define DEBUGC_H
 
 #include "stm32f4xx_hal.h"
 #include "stdio.h"
@@ -62,4 +62,4 @@ typedef struct {
 DebugParam Debug_Param();
 //void usart_printf(const char *format, ...);
 
-#endif //ROBO_TEST_CORE_INC_UART8_H_
+#endif //DEBUGC_H

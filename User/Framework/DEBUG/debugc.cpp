@@ -49,7 +49,7 @@ void usart_printf_3pin(const char* format, ...)
 
 void DEBUGC_UartIrqHandler(UART_HandleTypeDef* huart)
 {
-	if (huart->Instance == USART1)                                   //判断是否是串口6
+	if (huart->Instance == USART1)                                   //判断是否是串口1
 	{
 		if (__HAL_UART_GET_FLAG(huart, UART_FLAG_IDLE)!= RESET)   //判断是否是空闲中断
 		{

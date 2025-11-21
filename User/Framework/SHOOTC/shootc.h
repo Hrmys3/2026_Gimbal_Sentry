@@ -14,32 +14,31 @@
 #include "packet.hpp"
 #include "motor_gm6020.h"
 
-#define RAM 0
-#define FRIC_L 1
-#define FRIC_R 2
+enum FireMode : int8_t {
+	CONTINUOUS = 1,
+	SINGLE = 2
+};
 
-#define CONTINUOUS 1
-#define SINGLE 2
-
-class shootc
+class Shootc
 {
  public:
 	void ControlLoop();
 	void SpeedClean();
 
-	int8_t rammer_flag, permit,Protect_flag;//连发慢速还是有点卡
-	int16_t reverse_time_max = 80; //80*5ms
+	int8_t rammer_flag_, is_fire_permitted_;
+	int16_t reverse_time_max_ = 80; //80*5ms
 
 	//遥控器相关
-	int16_t Channel_StopTime = 0;
-	float Channel_Now, Channel_Last, Channel_Max, Channel_StopTimeMax;
+	int16_t channel_stop_time_ = 0;
+	float channel_now_, channel_last_, channel_max_, channel_stop_time_max_;
 
 	float SHOOT_SPEED = 6200;
+
 	Motor motors[3]
 	{
 		{ECD_MODE,NORMAL_PID,&hcan1,36.0,8192.0f,1,CAN_RAM_ID},
-		{ECD_MODE,NORMAL_PID,&hcan1,1.0,8192.0f,1,CAN_FRIC_LEFT_ID},
-		{ECD_MODE,NORMAL_PID,&hcan1,1.0,8192.0f,1,CAN_FRIC_RIGHT_ID}
+		{ECD_MODE,NORMAL_PID,&hcan1,1.0,8192.0f,1,CAN_FRIC_L_ID},
+		{ECD_MODE,NORMAL_PID,&hcan1,1.0,8192.0f,1,CAN_FRIC_R_ID}
 	};
 	NormalPID ram_pos_pid{1.5,0,0.05,300};
 	NormalPID speed_pids[3]
@@ -48,23 +47,25 @@ class shootc
 		{20,3,25,10192},//fricl
 		{20,3,25,10192} //fricr
 	};
-	shootc();
+
+	Shootc();
 	int8_t GetFricStatus(void);
 	void RammerSpeedClean(void);
 	void FricSpeedClean(void);
 	void FricSpeedReset();
-	void SetRammer(void);
+	void RammerControl(void);
+
  private:
-	int32_t zerobullettimer = 0;
-	float Heat_Cal;
-	void Heat_Calculate();
-	void Heat_Protect(void);
-	void Stuck_Check(void);
-	int32_t stack_time = 0;
-	int32_t reverse_time = 0;
-	void RamSpeedTarget(float Ram_Speed, int8_t mode);
+	int32_t zero_bullet_timer_ = 0;
+	float heat_cal_;
+	void HeatCalculate();
+	void HeatProtect(void);
+	void StuckCheck(void);
+	int32_t stack_time_ = 0;
+	int32_t reverse_time_ = 0;
+	void SetRammerTarget(float ram_speed, int8_t mode);
 	void FricControl(void);
-	void Protect_Mode();
+	void ProtectMode();
 };
-extern shootc shoot;
+extern Shootc shoot;
 #endif //GIMBAL_2023_ABOARD_SHOOTC_H

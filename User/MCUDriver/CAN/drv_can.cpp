@@ -243,8 +243,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
     {
         for (int i = 0; i < 3; ++i) {
             if (i < 2) {
-                omni.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
-                omni.motors[i].timer++;
+                gimbal.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
+                gimbal.motors[i].timer++;
             }
             shoot.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
             shoot.motors[i].timer++;

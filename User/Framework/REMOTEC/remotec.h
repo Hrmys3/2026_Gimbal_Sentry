@@ -111,41 +111,40 @@ typedef __packed struct
   * @param[in]      none
   * @retval         none
   */
-void REMOTEC_Init(void);
+void RemotecInit(void);
 
-class remotec {
+class Remotec {
  public:
 	//remote control data
 	//遥控控制变量
-	RC_ctrl_t rc_ctrl;
-	uint32_t RC_GetNewData = 0;//检测键值是否在发送/更新
-	// int8_t control_mode_ = RC_MODE; //一般默认遥控器控制
-	ControlMode control_mode_ = RC_MODE;
 	bool is_rc_online_ = 0;
 
-	void RC_DataHandle();
+	RC_ctrl_t rc_ctrl_;
+	uint32_t rc_get_new_data_ = 0;//检测键值是否在发送/更新
 
-	float yaw_speed;
-	float pih_speed;
-	float vx = 0;
-	float vy = 0;
-//	float vz = 0;
-	// int8_t chassis_motion_mode_;
-	// int8_t last_chassis_motion_mode_ = FOLLOW;
+	RcProtectFlag rc_protect_flag_ = RC_PROTECT_ON;
+	ControlMode control_mode_ = RC_MODE;
 	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
 
+	void SmallValueHandle();
+
+	float yaw_speed_;
+	float pih_speed_;
+	float vx_ = 0;
+	float vy_ = 0;
 
 	int8_t ProtectMode ;
 	int8_t LastProtectMode = OPENFRIC;
 
-	uint8_t portIsZimiao(void);
+	uint8_t portIsAutoAim(void);
 	uint8_t portIsRedrawing(void);
 
-	void ShootSpeedTarget(float Shoot_Speed, float Ram_Speed, int8_t mode); //bug:有时候目标值弹跳 已解决
+	void ShootSpeedTarget(float shoot_speed, float ram_speed, int8_t mode); //bug:有时候目标值弹跳 已解决
 	// void sbus_to_rc( const uint8_t* sbus_buf);
-	void vt13_to_rc( const uint8_t* VT13_buf);
-	void update();
-	void portHandle(Key_State* port); //非连续键值处理 即上一次是0，本次是1，判断为按了一次，用于处理状态切换等不适用于连续用手按的按键
+	void GetRcValueFromVt13( const uint8_t* VT13_buf);
+	void Update();
+	void portContinuityHandle(Key_State* port); //非连续键值处理 即上一次是0，本次是1，判断为按了一次，用于处理状态切换等不适用于连续用手按的按键
+
  private:
 	void portSetYawSpeed(void);
 	void portSetPihSpeed(void);
@@ -153,10 +152,11 @@ class remotec {
 	void portSetVy(void);
 	void portSetCarMode(void);
 	void portSetProtect(void);
-	void portSetHead(void);
+	void portSetChassisFollow(void);
 	void SwitchControlMode(void);
 };
-extern remotec MyRemote;
+
+extern Remotec MyRemote;
 #ifdef __cplusplus
 }
 #endif

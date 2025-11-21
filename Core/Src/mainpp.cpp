@@ -17,7 +17,7 @@ void User_Init()
 	TIM5_IT_Init();
 
 	//遥控器串口使能
-	REMOTEC_Init();
+	RemotecInit();
 
 	can.All_Init();
 

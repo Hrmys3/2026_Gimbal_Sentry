@@ -15,7 +15,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
 {
 	if (htim == &htim5)
 	{
-		 omni.ControlLoop();
+		 gimbal.ControlLoop();
 	}
 }
 
