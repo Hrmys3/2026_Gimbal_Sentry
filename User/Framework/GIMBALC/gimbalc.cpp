@@ -51,9 +51,9 @@ gimbalc::gimbalc() //老构造函数，不放在hpp里方便调整参数
 
 void gimbalc::YawEcdClean(void) //无问题
 {
-	motors[0].angle_all_ = 0;
-	motors[0].now_angle_ = 0;
-	motors[0].angle_ecd_ = motors[0].angle_can_ * 360.0f / (8192.0f);
+	motors[YAW].angle_all_ = 0;
+	motors[YAW].now_angle_ = 0;
+	motors[YAW].angle_ecd_ = motors[YAW].angle_can_ * 360.0f / (8192.0f);
 	ChassisYawPid.Err_all = 0;
 } //ecd重置
 
@@ -130,36 +130,16 @@ void gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 		if (yaw_target_angle_ - motors[0].measure_angle_ < -80) yaw_target_angle_ = motors[0].measure_angle_ - 80;
 	}
 
-	// //不同操作模式的参数选择 给controllerCompute
-	// if (auto_aim == 0)
-	// {
-	// 	if(MyRemote.Control_Mode == KEY_MODE) ControllerParamChoose(KEY_MODE);
-	// 	else ControllerParamChoose(RC_MODE);
-	// }
-	// else ControllerParamChoose(AUTOAIM_MODE);
-
 	//自瞄同时小陀螺时，调整控制逻辑和参数
 	// if(CarMode == TUOLUO && Zimiao == 1) YawMotorAllAngel.Algorithml = NOMEL;
 	if(chassis_motion_mode_ == SPIN && control_mode_ == AUTOAIM_MODE)
 	{
-// //		YawMotorAllAngel.Algorithml = SLIDE;
-// 		YawSMC.J =0.74;
-// 		YawSMC.C = 10;
-		if (vision_packet.control == 0) { //上位机没有检测到装甲板
-
-		}
-		else {
-			// YawTarget = vision_packet.auto_yaw_target + 2.0f;
+		if (vision_packet.control == 1) {
 			yaw_target_angle_ = vision_packet.auto_yaw_target + omni.motors[0].speed_ecd_ * 0.025;
 		}
 	}
-// 	else
-// 	{
-// //		YawMotorAllAngel.Algorithml = SLIDE;
-// 		YawSMC.J =0.75;
-// 	}
 
-	//2. 切换不同的运动模式
+	//2. 切换不同的底盘运动模式
 	switch (chassis_motion_mode_)
 	{
 	default://随动
@@ -298,13 +278,6 @@ void gimbalc::ControllerCompute()
 	motors[YAW].UpdateMeasureAngle();
 	motors[PITCH].UpdateMeasureAngle();
 
-	//不同操作模式的参数选择
-	// if (control_mode_ == KEY_MODE || control_mode_ == RC_MODE)
-	// {
-	// 	if(MyRemote.Control_Mode == KEY_MODE) ControllerParamChoose(KEY_MODE);
-	// 	else ControllerParamChoose(RC_MODE);
-	// }
-	// else ControllerParamChoose(AUTOAIM_MODE);
 	switch (control_mode_) {
 		case KEY_MODE:
 			ControllerParamChoose(KEY_MODE);
@@ -322,13 +295,6 @@ void gimbalc::ControllerCompute()
 		//		YawMotorAllAngel.Algorithml = SLIDE;
 		YawSMC.J =0.74;
 		YawSMC.C = 10;
-		// if (vision_packet.control == 0) { //上位机没有检测到装甲板
-		//
-		// }
-		// else {
-		// 	// YawTarget = vision_packet.auto_yaw_target + 2.0f;
-		// 	yaw_target = vision_packet.auto_yaw_target + omni.motors[0].Speed_Ecd * 0.025;
-		// }
 	}
 	else
 	{
@@ -367,13 +333,13 @@ void gimbalc::ControllerCompute()
 
 	//底盘随动前馈
 	ChassisYawPid.Out = ChassisYawPid.Out - chassis_dif_gain_ * (pos_pid[YAW].Target - pos_pid[YAW].lastTarget);
-	pos_pid[YAW].lastTarget = pos_pid[0].Target;
+	pos_pid[YAW].lastTarget = pos_pid[YAW].Target;
 
 }
 
 void gimbalc::ProtectMode()
 {
-	if(!motors[YAW].is_motor_online_ || !motors[1].is_motor_online_ || IS_IMU_OK == 0 || !MyRemote.is_online || chassis_motion_mode_ == OFF)
+	if(!motors[YAW].is_motor_online_ || !motors[1].is_motor_online_ || IS_IMU_OK == 0 || !MyRemote.is_rc_online_ || chassis_motion_mode_ == OFF)
 	{
 		protect_flag_ = PROTECT_ON;
 	}
@@ -503,7 +469,7 @@ void gimbalc::SendCurrent()
 void gimbalc::ControlLoop()
 {
 	FeedDog(); //喂狗 √
-	Printf_Test(); //√
+	PrintfTest(); //√
 
 	// GetMeasure();
 	UpdateTarget();
@@ -515,7 +481,7 @@ void gimbalc::ControlLoop()
 	SendCurrent();
 }
 
-void gimbalc::Printf_Test(void)
+void gimbalc::PrintfTest(void)
 {
 	//if (MyRemote.portIsZimiao() == 1) usart_printf("111\r\n");
 	//usart_printf("%.2f, %.2f, %.2f\r\n", vision_packet.offset_yaw, YawTarget, motors[0].Motor_Angle);

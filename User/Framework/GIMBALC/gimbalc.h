@@ -133,13 +133,7 @@ public:
 
 	float yaw_target_angle_, pitch_target_angle_;
 	float chassis_dif_gain_ = 15, chassis_yaw_target_ = 104.0f, yaw_bias_, chassis_vz_;
-
-
 	int8_t fric_ram_status_;
-	// int8_t auto_aim_, last_vision_id_;
-
-	void Printf_Test(void);
-	void ControlLoop(void);
 
 	Motor motors[2]
 	{
@@ -163,6 +157,9 @@ public:
 
 	gimbalc();
 
+	void PrintfTest(void);
+	void ControlLoop(void);
+
 private:
 	int8_t is_gimbal_online_;
 	float pih_ecd_up_limit_ = 170, pih_ecd_low_limit_ = 120, pih_gyr_up_limit_ = 24, pih_gyr_low_limit_ = -24;
@@ -173,7 +170,8 @@ private:
 	// int8_t chassis_motion_mode_, last_chassis_motion_mode_;
 
 	//发射机构相关
-	int8_t warning_, last_warning_, protect_flag_, last_protect_flag_;
+	int8_t warning_, last_warning_;
+	int8_t protect_flag_, last_protect_flag_;
 	//warning好像是shoot相关的？
 
 	//视觉相关

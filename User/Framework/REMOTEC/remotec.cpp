@@ -430,9 +430,9 @@ void remotec::update()
 	RC_GetNewData++;
 	if (RC_GetNewData > 50)
 	{
-		is_online = 0;
+		is_rc_online_ = 0;
 	}
-	else is_online = 1;
+	else is_rc_online_ = 1;
 
 	if (RC_GetNewData == 1000) {
 		RC_GetNewData = 51;

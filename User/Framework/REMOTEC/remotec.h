@@ -121,7 +121,7 @@ class remotec {
 	uint32_t RC_GetNewData = 0;//检测键值是否在发送/更新
 	// int8_t control_mode_ = RC_MODE; //一般默认遥控器控制
 	ControlMode control_mode_ = RC_MODE;
-	bool is_online = 0;
+	bool is_rc_online_ = 0;
 
 	void RC_DataHandle();
 
