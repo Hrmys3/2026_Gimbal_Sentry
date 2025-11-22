@@ -1,8 +1,10 @@
-// Copyright (c) 2022 ChenJun
-// Licensed under the MIT License.
+//
+// Created by Hrmys3 on 2025/11/22.
+//
 
 #include "crc.h"
 #include "usartio.h"
+
 const uint16_t CRC16_INIT = 0xFFFF;
 
 const uint16_t W_CRC_TABLE[256] = {

@@ -15,7 +15,7 @@
 #include "shootc.h"
 #include "drv_can.h"
 #include "servo.h"
-#include "packet.hpp"
+#include "vision_packet.hpp"
 #include "crc.h"
 
 Remotec MyRemote;

@@ -11,8 +11,9 @@
 #include "normal_pid.h"
 #include "drv_can.h"
 #include "gimbalc.h"
-#include "packet.hpp"
+#include "vision_packet.hpp"
 #include "motor_gm6020.h"
+#include "minipc.h"
 
 // enum FireMode : int8_t {
 // 	NO_FIRE = 0,

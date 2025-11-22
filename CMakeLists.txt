@@ -54,10 +54,10 @@ include_directories(User/Framework/ User/Framework/MOTOR User/Framework/PID User
         User/Tasks User/Framework/DEBUG User/MCUDriver/REMOTEC User/Framework/SHOOTC
         User/MCUDriver/CAN User/MCUDriver/POWER  User/MCUDriver/POWER User/MCUDriver/LED User/MCUDriver/LASER
         User/MCUDriver/TIM5  User/Framework/IMUC User/Framework/GIMBALC PID_stm32/
-        User/Framework/ADRC User/Framework/JUDGE User/Framework/VISION User/Framework/FILTERS USB_DEVICE/App USB_DEVICE/Target
+        User/Framework/ADRC User/Framework/JUDGE User/Framework/MINIPC User/Framework/FILTERS USB_DEVICE/App USB_DEVICE/Target
         User/LOG  User/Framework/IWDG/  User/MCUDriver/SERVO/ User/MCUDriver/IMU User/Framework/IMU User/Tasks/IMU
         User/Framework/IMU/algorithm User/Framework/IMU/algorithm/Include User/Framework/IMU/controller User/Framework/IMU/devices User/MCUDriver/SPI User/MCUDriver/DELAY
-        User/Framework/SMC User/Framework/RC_IMU)
+        User/Framework/SMC User/Framework/RC_IMU User/Framework/ALGORITHM)
 
 # global macro definition
 add_definitions(

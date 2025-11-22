@@ -12,7 +12,7 @@
 #include "gimbalc.h"
 
 Shootc shoot;
-extern ReceivePacket vision_packet;
+// extern ReceivePacket vision_packet;
 
 Shootc::Shootc()
 {
@@ -323,7 +323,7 @@ void Shootc::ControlLoop(void) //发弹主循环：模式切换和速率测试
 	}
 	FricControl();
 	HeatProtect(); //热量超限保护 - 可选？
-	if (!(gimbal.control_mode_ == AUTOAIM_MODE) || gimbal.control_mode_ == AUTOAIM_MODE && vision_packet.fire == 1){ //自瞄模式下需要上位机发送射击指令
+	if (!(gimbal.control_mode_ == AUTOAIM_MODE) || gimbal.control_mode_ == AUTOAIM_MODE && vision_receive.fire == 1){ //自瞄模式下需要上位机发送射击指令
 		RammerControl();
 	}
 	StuckCheck(); //卡弹检测

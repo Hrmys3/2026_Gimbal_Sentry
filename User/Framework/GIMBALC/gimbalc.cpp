@@ -11,13 +11,13 @@
 #include "shootc.h"
 #include "kalman.h"
 #include "iwdgc.h"
-#include "packet.hpp"
+// #include "vision_packet.hpp"
 #include "servo.h"
 #include "slidingmodec.h"
 #include <complex.h>
+#include "minipc.h"
 
 Gimbalc gimbal;
-extern ReceivePacket vision_packet;
 
 Gimbalc::Gimbalc()
 {
@@ -79,23 +79,23 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 		{
 			yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
 			pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
-			vision_packet.fire = 0;
+			vision_receive.fire = 0;
 		}
 
 		else if (control_mode_ == AUTOAIM_MODE)
 		{
-			if (vision_packet.control == 1)
+			if (vision_receive.control == 1)
 			{
 				//在当前姿态值上加减
 				vision_lost_timer_ = 0;
 
-				if (vision_packet.id != last_vision_id_){ //上位机发来的ID更新
+				if (vision_receive.id != last_vision_id_){ //上位机发来的ID更新
 					// //更正上位机1发来的偏移量
-					// if(vision_packet.offset_yaw>284) vision_packet.offset_yaw -= 360;
-					// if(vision_packet.offset_yaw<-284) vision_packet.offset_yaw += 360;
+					// if(vision_receive.offset_yaw>284) vision_receive.offset_yaw -= 360;
+					// if(vision_receive.offset_yaw<-284) vision_receive.offset_yaw += 360;
 
 					//上位机给出角度偏移过大时，视为发生错误，不执行旋转
-					if (abs(motors[1].measure_angle_ - vision_packet.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_packet.auto_yaw_target) > 50)
+					if (abs(motors[1].measure_angle_ - vision_receive.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.auto_yaw_target) > 50)
 					{
 
 					}
@@ -103,10 +103,10 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 					else //上位机给出数据正确
 					{
 						//目标角度设置为 当前角度+上位机给的偏移量
-						yaw_target_angle_ = vision_packet.auto_yaw_target;
-						pitch_target_angle_ = vision_packet.auto_pitch_target;
+						yaw_target_angle_ = vision_receive.auto_yaw_target;
+						pitch_target_angle_ = vision_receive.auto_pitch_target;
 					}
-					last_vision_id_ = vision_packet.id ;
+					last_vision_id_ = vision_receive.id ;
 				}
 
 				else { //id未更新，不执行旋转
@@ -120,7 +120,7 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 			}
 			if (vision_lost_timer_ >= 7)
 			{
-				vision_packet.fire = 0;
+				vision_receive.fire = 0;
 				vision_lost_timer_ = 0;
 			}
 		}
@@ -134,8 +134,8 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 	// if(CarMode == TUOLUO && Zimiao == 1) YawMotorAllAngel.Algorithml = NOMEL;
 	if(chassis_motion_mode_ == SPIN && control_mode_ == AUTOAIM_MODE)
 	{
-		if (vision_packet.control == 1) {
-			yaw_target_angle_ = vision_packet.auto_yaw_target + gimbal.motors[YAW].speed_ecd_ * 0.025;
+		if (vision_receive.control == 1) {
+			yaw_target_angle_ = vision_receive.auto_yaw_target + gimbal.motors[YAW].speed_ecd_ * 0.025;
 		}
 	}
 
@@ -501,7 +501,7 @@ void Gimbalc::ControlLoop()
 void Gimbalc::PrintfTest(void)
 {
 	//if (MyRemote.portIsZimiao() == 1) usart_printf("111\r\n");
-	//usart_printf("%.2f, %.2f, %.2f\r\n", vision_packet.offset_yaw, YawTarget, motors[0].Motor_Angle);
+	//usart_printf("%.2f, %.2f, %.2f\r\n", vision_receive.offset_yaw, YawTarget, motors[0].Motor_Angle);
 	// usart_printf("%.2f\r\n",omni.motors[0].Speed_Ecd);
 	//usart_printf("%.2f\r\n",motors[1].Angle_Ecd);
 	//usart_printf("%d \r\n", MyRemote.rc_ctrl.rc.mode_sw);

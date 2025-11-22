@@ -5,7 +5,7 @@
 #include <cstring>
 #include "drv_can.h"
 #include "debugc.h"
-#include "visioncom_task.h"
+#include "minipc_com_task.h"
 #include "shootc.h"
 #include "gimbalc.h"
 #include "INS_task.h"
