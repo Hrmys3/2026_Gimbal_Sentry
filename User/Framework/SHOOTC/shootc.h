@@ -14,10 +14,11 @@
 #include "packet.hpp"
 #include "motor_gm6020.h"
 
-enum FireMode : int8_t {
-	CONTINUOUS = 1,
-	SINGLE = 2
-};
+// enum FireMode : int8_t {
+// 	NO_FIRE = 0,
+// 	CONTINUOUS = 1,
+// 	SINGLE = 2
+// };
 
 class Shootc
 {

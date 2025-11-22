@@ -12,6 +12,13 @@ extern "C" {
 #include "stm32f4xx_hal.h"
 #include "gimbalc.h"
 
+// //根据实际需要切换遥控器
+// // #define VT13
+// #define FSI6X
+
+//遥控器1：vt13
+#ifdef VT13
+
 #define VT13_RX_BUF_NUM 36u
 
 #define RC_FRAME_LENGTH 21u
@@ -126,8 +133,6 @@ class Remotec {
 	ControlMode control_mode_ = RC_MODE;
 	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
 
-	void SmallValueHandle();
-
 	float yaw_speed_;
 	float pih_speed_;
 	float vx_ = 0;
@@ -144,6 +149,7 @@ class Remotec {
 	void GetRcValueFromVt13( const uint8_t* VT13_buf);
 	void Update();
 	void portContinuityHandle(Key_State* port); //非连续键值处理 即上一次是0，本次是1，判断为按了一次，用于处理状态切换等不适用于连续用手按的按键
+	void SmallValueHandle();
 
  private:
 	void portSetYawSpeed(void);
@@ -157,6 +163,84 @@ class Remotec {
 };
 
 extern Remotec MyRemote;
+
+//遥控器2：fsi6x
+#elif defined(FSI6X)
+
+//TODO：移植工程师计划的遥控器（包含串口配置）
+
+#define SBUS_RX_BUF_NUM 50u
+#define RC_FRAME_LENGTH	25u
+#define FSI6X_OFFSET	1024
+
+#define FSI6X_CHANNEL_1      rc_right_horizontal
+#define FSI6X_CHANNEL_2      rc_right_vertical
+#define FSI6X_CHANNEL_3      rc_left_vertical
+#define FSI6X_CHANNEL_4      rc_left_horizontal
+#define FSI6X_CHANNEL_5      rc_knob_left
+#define FSI6X_CHANNEL_6      rc_knob_right
+#define FSI6X_CHANNEL_7      rc_switch_A
+#define FSI6X_CHANNEL_8      rc_switch_B
+#define FSI6X_CHANNEL_9      rc_switch_C
+#define FSI6X_CHANNEL_10     rc_switch_D
+
+void RemotecInit(void);
+
+class Remotec
+{
+public:
+	bool is_rc_online_ = 0; //遥控器是否在线
+
+	uint32_t times_ = 0;
+	float yaw_speed_ = 0;
+	float pih_speed_ = 0;
+	float vx_ = 0;
+	float vy_ = 0;
+	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
+	int8_t FricStatus = CLOSEFRIC;
+	int8_t Last_FricStatus = OPENFRIC;
+	ControlMode control_mode_ = RC_MODE;
+	int16_t rc_get_new_data_ = 0;//检测键值是否在发送/更新
+	FireMode FireMode = NO_FIRE;
+
+	void GetRcValueFromFsi6x(const uint8_t* rc_data);
+	void SmallValueHandle();
+	void portSetYawSpeed(void);
+	void portSetPihSpeed(void);
+	void portSetVx(void);
+	void portSetVy(void);
+	void portSetCarMode(void);
+	void portSetFric(void);
+	void portSetFireMode(void);
+	void Update(void);
+	int getSwitch_A(void){return rc_switch_A;}
+
+	int16_t getrc_left_horizontal() const{return rc_left_horizontal;}
+	int16_t getrc_left_vertical() const{return rc_left_vertical;}
+	int16_t getrc_right_horizontal() const{return rc_right_horizontal;}
+
+private:
+	int16_t rc_left_horizontal       = 0;
+	int16_t rc_left_horizontal_last  = 0;
+	int16_t rc_left_vertical         = 0;
+	int16_t rc_left_vertical_last    = 0;
+	int16_t rc_right_horizontal      = 0;
+	int16_t rc_right_horizontal_last = 0;
+	int16_t rc_right_vertical        = 0;
+	int16_t rc_right_vertical_last   = 0;
+	int16_t rc_switch_A              = 1;
+	int16_t rc_switch_B              = 1;
+	int16_t rc_switch_C              = 1;
+	int16_t rc_switch_C_last         = 1;
+	int16_t rc_switch_A_Last         = 1;
+	int16_t rc_switch_D              = 1;
+	int16_t rc_knob_left             = 0;
+	int16_t rc_knob_right            = 0;
+};
+extern Remotec MyRemote;
+
+#endif
+
 #ifdef __cplusplus
 }
 #endif

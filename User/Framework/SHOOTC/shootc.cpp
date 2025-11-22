@@ -14,15 +14,6 @@
 Shootc shoot;
 extern ReceivePacket vision_packet;
 
-int8_t Shootc::GetFricStatus(void)
-{
-	if (abs(speed_pids[FRIC_L].Input) > 5500 && abs(speed_pids[FRIC_R].Input) > 5500)
-	{
-		return FRIC_ON;
-	}
-	else return FRIC_OFF;
-}
-
 Shootc::Shootc()
 {
 	ram_pos_pid.ComputeType = PositionPID_e;
@@ -43,6 +34,15 @@ Shootc::Shootc()
 	speed_pids[FRIC_R].ComputeType = IncrementPID_e;
 
 	channel_stop_time_max_ = 50;
+}
+
+int8_t Shootc::GetFricStatus(void)
+{
+	if (abs(speed_pids[FRIC_L].Input) > 5500 && abs(speed_pids[FRIC_R].Input) > 5500)
+	{
+		return FRIC_ON;
+	}
+	else return FRIC_OFF;
 }
 
 void Shootc::FricControl(void)
@@ -113,14 +113,17 @@ void Shootc::RammerControl(void)
 	// motors[0].update_angle();
 	speed_pids[RAM].Update(motors[RAM].measure_speed_);
 	speed_pids[RAM].GetOutput();
-
+#ifdef VT13
 	MyRemote.portContinuityHandle(&MyRemote.rc_ctrl_.key.Q);
 	MyRemote.portContinuityHandle(&MyRemote.rc_ctrl_.mouse.press_l);
+#endif
+
 	int16_t rammer_speed = 10;
 	channel_max_ = 120.0f; //最大拨弹速度-遥控器
 
 	switch (MyRemote.control_mode_)
 	{
+#ifdef VT13
 	case KEY_MODE:
 	{
 		if ( is_fire_permitted_ && GetFricStatus() && motors[FRIC_L].is_motor_online_ && motors[FRIC_R].is_motor_online_ && gimbal.set_ram_status_ == OPEN_RAM)
@@ -165,6 +168,8 @@ void Shootc::RammerControl(void)
 		}
 		break;
 	}
+#endif
+
 	case RC_MODE:
 	{
 		if (is_fire_permitted_ & GetFricStatus() && motors[FRIC_L].is_motor_online_ && motors[FRIC_R].is_motor_online_ && gimbal.set_ram_status_ == OPEN_RAM)
@@ -179,18 +184,26 @@ void Shootc::RammerControl(void)
 				ram_pos_pid.Err_all = 0; //积分项清除
 			}
 
+#ifdef VT13
 			channel_now_ = abs(MyRemote.rc_ctrl_.rc.wheel * channel_max_ / 660.0f);
-
 			if (channel_now_ == channel_max_ && channel_last_ != channel_max_)
 			{
 				// ShootSpeedTarget(SHOOT_SPEED, -RammerSpeed, 2);
 				SetRammerTarget(rammer_speed, SINGLE);
 			}
+#elif defined FSI6X
+			channel_now_ = MyRemote.getSwitch_A();
+			if (channel_now_== SINGLE && channel_last_ != SINGLE)
+			{
+				SetRammerTarget(rammer_speed, SINGLE);
+			}
+#endif
 
 			motors[RAM].UpdateMeasureAngle();
 			ram_pos_pid.Update(motors[RAM].measure_angle_);
 			ram_pos_pid.GetOutput();
 
+#ifdef VT13
 			if (channel_now_ == channel_last_ && channel_now_ != 0)
 			{
 				if (channel_stop_time_++ >= channel_stop_time_max_) //速度环正常 英雄：1000000  步兵：50
@@ -199,6 +212,17 @@ void Shootc::RammerControl(void)
 					SetRammerTarget(rammer_speed, CONTINUOUS);
 				}
 			}
+#elif defined FSI6X
+			if (channel_now_ == channel_last_ && channel_now_ == SINGLE)
+			{
+				if (channel_stop_time_++ >= channel_stop_time_max_) //速度环正常 英雄：1000000  步兵：50
+				{
+					rammer_speed = 50;
+					SetRammerTarget(rammer_speed, CONTINUOUS);
+				}
+			}
+#endif
+
 			else channel_stop_time_ = 0;
 			channel_last_ = channel_now_;
 		}

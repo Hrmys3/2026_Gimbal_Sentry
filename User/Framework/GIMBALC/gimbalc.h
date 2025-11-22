@@ -80,6 +80,12 @@ enum RcProtectFlag : int8_t {
 	RC_PROTECT_OFF = 1
 };
 
+enum FireMode : int8_t {
+	NO_FIRE = 0,
+	CONTINUOUS = 1,
+	SINGLE = 2
+};
+
 //保护模式赋值
 // #define PROTECT 4 //咋都没用呢！
 #define TOKEY 2 //???

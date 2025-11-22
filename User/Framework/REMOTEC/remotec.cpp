@@ -19,6 +19,9 @@
 #include "crc.h"
 
 Remotec MyRemote;
+
+//遥控器1：vt13
+#ifdef VT13
 //receive data, 21bytes one frame, but set 36 bytes
 //接收原始数据，为21个字节，给了36个字节长度，防止DMA传输越界
 static uint8_t vt13_rx_buf[2][VT13_RX_BUF_NUM];
@@ -449,3 +452,302 @@ void Remotec::Update() //最终调用的更新函数
 	portSetYawSpeed();
 	portSetChassisFollow();
 }
+
+#elif defined FSI6X
+
+//TODO：移植工程师计划的遥控器代码
+
+static uint8_t sbus_rx_buf[2][SBUS_RX_BUF_NUM];
+enum switch_e
+{
+	HIGH,
+	MIDDLE,
+	LOW
+};
+
+/**
+ * @brief 转换开关状态值为枚举值
+ * @param[in] status 原始开关状态值
+ * @retval switch_e 转换后的开关状态枚举值
+ */
+static int16_t ReturnSwitchStatus(int16_t status)
+{
+	switch (status)
+	{
+	case -784:
+		return HIGH; // 1(这是一个枚举，对应的值就是1，下同)
+	case 0:
+		return MIDDLE; // 3
+	case 783:
+		return LOW; // 2
+	default:
+		return HIGH; // 1
+	}
+}
+
+/**
+ * @brief 初始化遥控器硬件接口
+ * @param[in] none
+ * @retval none
+ */
+void RemotecInit(void)
+{
+	REMOTEIO_init(sbus_rx_buf[0], sbus_rx_buf[1], SBUS_RX_BUF_NUM);
+}
+
+/**
+ * @brief USART3 中断处理函数，处理遥控器数据接收
+ * @param[in] none
+ * @retval none
+ */
+void REMOTEC_UartIrqHandler(void)
+{
+	if (huart3.Instance->SR & UART_FLAG_RXNE)//接收到数据
+	{
+		__HAL_UART_CLEAR_PEFLAG(&huart3);
+	}
+	else if (USART3->SR & UART_FLAG_IDLE)
+	{
+		static uint16_t this_time_rx_len = 0;
+
+		__HAL_UART_CLEAR_PEFLAG(&huart3);
+
+		if ((hdma_usart3_rx.Instance->CR & DMA_SxCR_CT) == RESET)
+		{
+			/* Current memory buffer used is Memory 0 */
+
+			//disable DMA
+			//失效DMA
+			__HAL_DMA_DISABLE(&hdma_usart3_rx);
+
+			//get receive data length, length = set_data_length - remain_length
+			//获取接收数据长度,长度 = 设定长度 - 剩余长度
+			this_time_rx_len = SBUS_RX_BUF_NUM - hdma_usart3_rx.Instance->NDTR;
+
+			//reset set_data_length
+			//重新设定数据长度
+			hdma_usart3_rx.Instance->NDTR = SBUS_RX_BUF_NUM;
+
+			//set memory buffer 1
+			//设定缓冲区1
+			hdma_usart3_rx.Instance->CR |= DMA_SxCR_CT;
+
+			//enable DMA
+			//使能DMA
+			__HAL_DMA_ENABLE(&hdma_usart3_rx);
+
+			if (this_time_rx_len == RC_FRAME_LENGTH)
+			{
+				MyRemote.GetRcValueFromFsi6x(sbus_rx_buf[0]);
+			}
+		}
+		else
+		{
+			/* Current memory buffer used is Memory 1 */
+			//disable DMA
+			//失效DMA
+			__HAL_DMA_DISABLE(&hdma_usart3_rx);
+
+			//get receive data length, length = set_data_length - remain_length
+			//获取接收数据长度,长度 = 设定长度 - 剩余长度
+			this_time_rx_len = SBUS_RX_BUF_NUM - hdma_usart3_rx.Instance->NDTR;
+
+			//reset set_data_lenght
+			//重新设定数据长度
+			hdma_usart3_rx.Instance->NDTR = SBUS_RX_BUF_NUM;
+
+			//set memory buffer 0
+			//设定缓冲区0
+			DMA1_Stream1->CR &= ~(DMA_SxCR_CT);
+
+			//enable DMA
+			//使能DMA
+			__HAL_DMA_ENABLE(&hdma_usart3_rx);
+
+			if (this_time_rx_len == RC_FRAME_LENGTH)
+			{
+				//处理遥控器数据
+				MyRemote.GetRcValueFromFsi6x(sbus_rx_buf[1]);
+			}
+		}
+		MyRemote.SmallValueHandle();
+	}
+}
+
+/**
+ * @brief 将 FSI6 原始数据解析为遥控器控制结构
+ * @param[in] rc_data FSI6 原始数据指针
+ * @retval none
+ */
+void Remotec::GetRcValueFromFsi6x(const uint8_t* rc_data)
+{
+    if (rc_data[0] != 0x0F || rc_data[24] != 0x00)
+        return;
+
+    FSI6X_CHANNEL_1 = static_cast<int16_t>(((rc_data[2] << 8 | rc_data[1]) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_2 = static_cast<int16_t>(((rc_data[3] << 5 | rc_data[2] >> 3) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_3 = static_cast<int16_t>(((rc_data[5] << 10 | rc_data[4] << 2 | rc_data[3] >> 6) & 0x7FF) -
+        FSI6X_OFFSET);
+    FSI6X_CHANNEL_4 = static_cast<int16_t>(((rc_data[6] << 7 | rc_data[5] >> 1) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_5 = static_cast<int16_t>(((rc_data[7] << 4 | rc_data[6] >> 4) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_6 = static_cast<int16_t>(((rc_data[9] << 9 | rc_data[8] << 1 | rc_data[7] >> 7) & 0x7FF) -
+        FSI6X_OFFSET);
+    FSI6X_CHANNEL_7  = static_cast<int16_t>(((rc_data[10] << 6 | rc_data[9] >> 2) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_8  = static_cast<int16_t>(((rc_data[11] << 3 | rc_data[10] >> 5) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_9  = static_cast<int16_t>(((rc_data[13] << 8 | rc_data[12]) & 0x7FF) - FSI6X_OFFSET);
+    FSI6X_CHANNEL_10 = static_cast<int16_t>(((rc_data[14] << 5 | rc_data[13] >> 3) & 0x7FF) - FSI6X_OFFSET);
+
+    rc_switch_A = ReturnSwitchStatus(rc_switch_A);
+    rc_switch_B = ReturnSwitchStatus(rc_switch_B);
+    rc_switch_C = ReturnSwitchStatus(rc_switch_C);
+    rc_switch_D = ReturnSwitchStatus(rc_switch_D);
+
+	if (rc_switch_C == HIGH || rc_data[23] >> 2 & 0x01 || rc_data[23] >> 3 & 0x01)
+	{
+		rc_get_new_data_ = 1145;
+		is_rc_online_ = false;
+	}
+	else
+	{
+		rc_get_new_data_ = 0;
+		is_rc_online_ = true;
+	}
+
+    rc_left_horizontal_last  = rc_left_horizontal;
+    rc_left_vertical_last    = rc_left_vertical;
+    rc_right_horizontal_last = rc_right_horizontal;
+    rc_right_vertical_last   = rc_right_vertical;
+    rc_switch_C_last         = rc_switch_C;
+	rc_switch_A_Last         = rc_switch_A;
+}
+
+
+/**
+ * @brief 遥控器异常数据处理
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::SmallValueHandle()
+{
+	if (abs(rc_right_horizontal) < 5)rc_right_horizontal = 0;
+	if (abs(rc_left_horizontal) < 5)rc_left_horizontal = 0;
+	if (abs(rc_right_horizontal) < 5)rc_right_horizontal = 0;
+	if (abs(rc_right_vertical) < 5)rc_right_vertical = 0;
+}
+
+/**
+ * @brief 设置云台偏航轴目标速度
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetYawSpeed(void)
+{
+	yaw_speed_ = -(float)rc_right_horizontal * 360 / 784.0f;
+}
+
+/**
+ * @brief 设置云台俯仰轴目标速度
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetPihSpeed(void)
+{
+	pih_speed_ = (float)rc_right_vertical * 360 / 784.0f;
+}
+
+/**
+ * @brief 设置底盘 X 轴速度
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetVx(void)
+{
+	vx_ = (float)rc_left_horizontal * 200.0f / 784.0f;
+}
+
+/**
+ * @brief 设置底盘 Y 轴速度
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetVy(void)
+{
+	vy_ = (float)rc_left_vertical * 200.0f / 784.0f;
+}
+
+/**
+ * @brief 设置底盘运动模式
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetCarMode(void)
+{
+	if (rc_switch_C == MIDDLE)
+	{
+		// CarMode = SUIDONG;
+		chassis_motion_mode_ = FOLLOW;
+	}
+	else if (rc_switch_C == LOW)
+	{
+		// CarMode = TUOLUO;
+		chassis_motion_mode_ = SPIN;
+	}
+	// Last_CarMode = CarMode;
+	last_chassis_motion_mode_ = chassis_motion_mode_;
+}
+
+/**
+ * @brief 设置摩擦轮状态
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetFric(void)
+{
+	if (rc_switch_D == HIGH)
+	{
+		FricStatus = CLOSEFRIC;
+	}
+	else if (rc_switch_D == LOW)
+	{
+		FricStatus = OPENFRIC;
+	}
+	Last_FricStatus = FricStatus;
+}
+
+/**
+ * @brief 设置发射模式
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::portSetFireMode(void)
+{
+	if (rc_switch_A == HIGH && rc_switch_A_Last == HIGH)
+	{
+		FireMode = NO_FIRE;
+	}
+	if (rc_switch_A == LOW && rc_switch_A_Last == HIGH)
+	{
+		FireMode = SINGLE;
+	}
+	if (rc_switch_A == LOW && rc_switch_A_Last == LOW)
+	{
+		FireMode = CONTINUOUS;
+	}
+}
+
+/**
+ * @brief 更新遥控器所有状态
+ * @param[in] none
+ * @retval none
+ */
+void Remotec::Update()
+{
+	portSetFric();
+	portSetCarMode();
+	portSetVx();
+	portSetVy();
+	portSetPihSpeed();
+	portSetYawSpeed();
+}
+
+#endif

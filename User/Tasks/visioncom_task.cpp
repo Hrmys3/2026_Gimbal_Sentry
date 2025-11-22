@@ -55,7 +55,9 @@ void VisionChattingLoop(uint8_t mode)
     send_packet.status_data.bullet_speed = (int16_t)(judge.shoot_spd_now * 100);
     //if (send_packet.status_data.bullet_speed == 0) send_packet.status_data.bullet_speed = (int16_t)3000; //通信测试用
     // 当前工作模式：是否自瞄
+#ifdef VT13
     send_packet.status_data.mode = MyRemote.portIsAutoAim();
+#endif
     // 射击模式（如单发、连发等）
     send_packet.status_data.shoot_mode = 1;
     // 云台pitch角度（放大100倍以保留小数精度）
@@ -99,7 +101,7 @@ void VisionComTask(void const* argument)
     for (;;)
     {
         CurrentTime = xTaskGetTickCount();
-        VisionChattingLoop(MyRemote.portIsAutoAim());
+        // VisionChattingLoop(MyRemote.portIsAutoAim());
 
         //调试用打印
         // if (CurrentTime - print_time_debug > 100) // 100ms间隔

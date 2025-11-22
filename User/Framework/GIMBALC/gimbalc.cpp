@@ -58,12 +58,17 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 
 	chassis_motion_mode_ =  MyRemote.chassis_motion_mode_;
 	control_mode_ =  MyRemote.control_mode_;
+
+#ifdef VT13
 	warning_ = MyRemote.ProtectMode;
 	rc_protect_flag_ = MyRemote.rc_protect_flag_;
 
 	if (MyRemote.portIsAutoAim()) {
 		control_mode_ = AUTOAIM_MODE;
 	}
+#elif defined FSI6X
+	warning_ = MyRemote.FricStatus;
+#endif
 
 	chassis_vz_ = -ChassisYawPid.Out; //这是啥呀？ 这个为啥在云台这里？
 
@@ -171,7 +176,9 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 	}
 
 	last_chassis_motion_mode_ = chassis_motion_mode_;
+#ifdef VT13
 	if (MyRemote.rc_ctrl_.key.SHIFT.Now_State && chassis_vz_ != -ChassisYawPid.Out) chassis_vz_ = chassis_vz_ * 2.5	; //是否需要分段？ 还是按键定模式
+#endif
 }
 
 void Gimbalc::PitchTargetLimit() //pitch限位
@@ -353,7 +360,11 @@ void Gimbalc::ProtectMode()
 		{
 			set_ram_status_ = OPEN_RAM;
 			warning_ = OPENFRIC;
+#ifdef VT13
 			MyRemote.LastProtectMode = OPENFRIC;
+#elif defined FSI6X
+			MyRemote.Last_FricStatus = OPENFRIC;
+#endif
 		}
 
 		switch (warning_)
@@ -422,7 +433,9 @@ void Gimbalc::SendChassisData()
 		is_gimbal_online_ = 0;
 	}
 
+#ifdef VT13
 	if (MyRemote.rc_ctrl_.key.R.Now_State) set_ram_status_  = CRAZY_RAM;
+#endif
 
 	switch (chassis_comm_status_) //0 1 错开发送，避免挤占can通道
 	{
@@ -431,7 +444,11 @@ void Gimbalc::SendChassisData()
 			chassis_comm_status_ = 1;
 			break;
 		case 1:
+#ifdef VT13
 			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, MyRemote.portIsRedrawing());//累计误差消除  portIsToSentry()机间通信没用
+#elif defined FSI6X
+			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, 0);//累计误差消除  portIsToSentry()机间通信没用
+#endif
 			chassis_comm_status_ = 0;
 			break;
 	}
