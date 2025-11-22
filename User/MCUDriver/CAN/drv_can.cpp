@@ -28,73 +28,6 @@ uint8_t CAN_TxMessage(CAN_HandleTypeDef* hcan, CAN_TxHeaderTypeDef* pHeader, uin
     return mailbox;
 }
 
-// void Motor::clear() {
-//     LastAngle = 0;
-//     NowAngle = 0;
-//     IncreAngle = 0;
-//     MotorAngle_ALL = 0;
-//     Angle_Ecd = 0;
-//     Speed_Ecd = 0;
-//     Motor_Angle = 0;
-//     Motor_Speed = 0;
-// }
-//
-// void Motor::update_angle() {
-//     LastAngle = NowAngle;
-//     NowAngle = Angle;
-//     IncreAngle = GetEncoderContinueAngle();
-//     MotorAngle_ALL += IncreAngle;
-//     Angle_Ecd = MotorAngle_ALL * 360.0f / (EncoderPerCircle * Ratio); //2006 减速比1:36，6020 1:1  3508 1:19，
-//     Speed_Ecd = Speed / Ratio;
-//
-//     if (ID == CAN_YAW_RCV_ID) {
-//         Angle_Imu = IMU_Angle(1);
-//         Speed_Imu = IMU_Speed(1);
-//     } else if (ID == CAN_PIH_RCV_ID) {
-//         Angle_Imu = IMU_Angle(2);
-//         Speed_Imu = IMU_Speed(2);
-//     } else {
-//         Angle_Imu = IMU_Angle(0);
-//         Speed_Imu = IMU_Speed(0);
-//     }
-//
-//     switch (Feedback_Mode) {
-//         case ECD_MODE:
-//             Motor_Angle = Angle_Ecd;
-//             Motor_Speed = Speed_Ecd;
-//             break;
-//         case GYR_MODE:
-//             Motor_Angle = Angle_Imu;
-//             Motor_Speed = Speed_Imu;
-//             break;
-//     }
-//
-//     if (timer >= 200) {
-//         is_online = 0;
-//     } else {
-//         is_online = 1;
-//     }
-//     if(timer == 1000) {
-//         timer = 201;
-//     }
-// }
-//
-// void Motor::CanRcvLoop(CAN_HandleTypeDef *hcan,uint32_t Stdid, uint8_t *recvData) {
-//     if (hcan == CAN_Line) {
-//         if (Stdid == ID) //在这里接收数据
-//         {
-//             is_online = 1;
-//             Angle = (int16_t) (recvData[0] << 8 | recvData[1]); // 0~8191
-//             Speed = (int16_t) (recvData[2] << 8 | recvData[3]); // prm
-//             Torque = (int16_t) (recvData[4] << 8 | recvData[5]); //转矩电流
-//             Tempture = (int16_t) (recvData[6]); //温度
-//             Null = (int16_t) (recvData[7]);
-//             timer = 0;
-//             return;
-//         }
-//     }
-// }
-
 void CAN_Filter_Init(CAN_HandleTypeDef *hcan) {
     CAN_FilterTypeDef sFilterConfig;
     HAL_StatusTypeDef HAL_Status;
@@ -143,11 +76,16 @@ void CAN::YawSendCurrent(int16_t current) {
     tx_msg.StdId = CAN_YAW_SEND_ID;
     tx_msg.IDE = CAN_ID_STD;
     tx_msg.RTR = CAN_RTR_DATA;
-    tx_msg.DLC = 0x02;
-    send_data[0] = (current >> 8);
-    send_data[1] = current & 0xff;
+    // tx_msg.DLC = 0x02;
+    // send_data[0] = (current >> 8);
+    // send_data[1] = current & 0xff;
+    tx_msg.DLC = 0x04;
+    send_data[0] = 0;
+    send_data[1] = 0;
+    send_data[2] = (current >> 8);
+    send_data[3] = current & 0xff;
 
-    CAN_TxMessage(&hcan2, &tx_msg, send_data);
+    CAN_TxMessage(&hcan1, &tx_msg, send_data);
 }
 
 void CAN::PitchSendCurrent(int16_t current) {
@@ -185,7 +123,7 @@ void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t chassis_moti
 
     send_data[6] = chassis_motion_mode; //车的模式
     send_data[7] = is_gimbal_online; //云台是否在线
-    CAN_TxMessage(&hcan2, &tx_msg, send_data);
+    CAN_TxMessage(&hcan1, &tx_msg, send_data);
 }
 
 void CAN::ChassisSendGimbalStatus(int16_t yaw, int16_t pitch, int8_t servo_status, int8_t fric_status, int8_t rammer_status,
@@ -208,7 +146,7 @@ void CAN::ChassisSendGimbalStatus(int16_t yaw, int16_t pitch, int8_t servo_statu
 
     send_data[6] = rammer_status;
     send_data[7] = is_redrawing;
-    CAN_TxMessage(&hcan2, &tx_msg, send_data);
+    CAN_TxMessage(&hcan1, &tx_msg, send_data);
 }
 
 void CAN::ShootSendCurrent(int16_t friLc, int16_t friRc, int16_t ramc, int16_t friUc) {

@@ -31,11 +31,11 @@ void Motor::UpdateMeasureAngle() {
     speed_ecd_ = speed_can_ / ratio_;
 
     if (can_id_ == CAN_YAW_RCV_ID) {
-        angle_imu_ = IMU_Angle(1);
-        speed_imu_ = IMU_Speed(1);
+        angle_imu_ = IMU_Angle(YAW);
+        speed_imu_ = IMU_Speed(YAW);
     } else if (can_id_ == CAN_PIH_RCV_ID) {
-        angle_imu_ = IMU_Angle(2);
-        speed_imu_ = IMU_Speed(2);
+        angle_imu_ = IMU_Angle(PITCH);
+        speed_imu_ = IMU_Speed(PITCH);
     } else {
         angle_imu_ = IMU_Angle(0);
         speed_imu_ = IMU_Speed(0);
