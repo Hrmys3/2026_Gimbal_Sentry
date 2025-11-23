@@ -15,7 +15,7 @@
 #include "motor_gm6020.h"
 #include "minipc.h"
 
-// enum FireMode : int8_t {
+// enum fire_mode_ : int8_t {
 // 	NO_FIRE = 0,
 // 	CONTINUOUS = 1,
 // 	SINGLE = 2
@@ -54,8 +54,8 @@ class Shootc
 	int8_t GetFricStatus(void);
 	void RammerSpeedClean(void);
 	void FricSpeedClean(void);
-	void FricSpeedReset();
-	void RammerControl(void);
+	void FricControl();
+	void ShootControl(void);
 
  private:
 	int32_t zero_bullet_timer_ = 0;
@@ -66,7 +66,7 @@ class Shootc
 	int32_t stack_time_ = 0;
 	int32_t reverse_time_ = 0;
 	void SetRammerTarget(float ram_speed, int8_t mode);
-	void FricControl(void);
+	void FricUpdateCompute(void);
 	void ProtectMode();
 };
 extern Shootc shoot;

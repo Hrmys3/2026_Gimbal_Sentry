@@ -45,7 +45,7 @@ int8_t Shootc::GetFricStatus(void)
 	else return FRIC_OFF;
 }
 
-void Shootc::FricControl(void)
+void Shootc::FricUpdateCompute(void)
 {
 	motors[FRIC_L].UpdateMeasureAngle();
 	motors[FRIC_R].UpdateMeasureAngle();
@@ -69,7 +69,7 @@ void Shootc::FricSpeedClean(void) //clean不用斜坡
 	}
 }
 
-void Shootc::FricSpeedReset()
+void Shootc::FricControl()
 {
 	speed_pids[FRIC_L].WorkType = Ramp_e;
 	speed_pids[FRIC_L].Target = -SHOOT_SPEED;
@@ -86,7 +86,7 @@ void Shootc::RammerSpeedClean(void)
 
 void Shootc::SetRammerTarget(float ram_speed, int8_t mode) //bug:有时候目标值弹跳 已解决
 {
-	FricSpeedReset();
+	FricControl();
 	if (mode == CONTINUOUS) //连发模式，拨弹轮以一定速度旋转
 	{
 		speed_pids[RAM].WorkType = Ramp_e;
@@ -108,7 +108,7 @@ void Shootc::SetRammerTarget(float ram_speed, int8_t mode) //bug:有时候目标
 	}
 }
 
-void Shootc::RammerControl(void)
+void Shootc::ShootControl(void)
 {
 	// motors[0].update_angle();
 	speed_pids[RAM].Update(motors[RAM].measure_speed_);
@@ -192,7 +192,9 @@ void Shootc::RammerControl(void)
 				SetRammerTarget(rammer_speed, SINGLE);
 			}
 #elif defined FSI6X
-			channel_now_ = MyRemote.getSwitch_A();
+			//TODO：富斯的发弹控制
+
+			// channel_now_ = MyRemote.getSwitch_A();
 			if (channel_now_== SINGLE && channel_last_ != SINGLE)
 			{
 				SetRammerTarget(rammer_speed, SINGLE);
@@ -213,6 +215,8 @@ void Shootc::RammerControl(void)
 				}
 			}
 #elif defined FSI6X
+			//TODO：富斯的发弹控制
+
 			if (channel_now_ == channel_last_ && channel_now_ == SINGLE)
 			{
 				if (channel_stop_time_++ >= channel_stop_time_max_) //速度环正常 英雄：1000000  步兵：50
@@ -234,7 +238,14 @@ void Shootc::RammerControl(void)
 		}
 		break;
 	}
+
+	case NAV_MODE:
+	{
+		//TODO：导航的发射机构控制
+		break;
 	}
+	}
+
 	if(!motors[FRIC_L].is_motor_online_ && !motors[FRIC_R].is_motor_online_)
 	{
 		ram_pos_pid.Target = 0;
@@ -321,10 +332,10 @@ void Shootc::ControlLoop(void) //发弹主循环：模式切换和速率测试
 		judge.cool_limit = 3000;
 		judge.cool_rate = 20;
 	}
-	FricControl();
+	FricUpdateCompute();
 	HeatProtect(); //热量超限保护 - 可选？
 	if (!(gimbal.control_mode_ == AUTOAIM_MODE) || gimbal.control_mode_ == AUTOAIM_MODE && vision_receive.fire == 1){ //自瞄模式下需要上位机发送射击指令
-		RammerControl();
+		ShootControl();
 	}
 	StuckCheck(); //卡弹检测
 	// usart_printf("%d\r\n",motors[0].Torque);

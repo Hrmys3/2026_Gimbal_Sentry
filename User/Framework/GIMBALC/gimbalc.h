@@ -43,7 +43,8 @@ enum ShootWhichAngle : int8_t {
 enum ControlMode : int8_t {
 	KEY_MODE = 1,
 	RC_MODE = 2,
-	AUTOAIM_MODE = 3
+	AUTOAIM_MODE = 3,
+	NAV_MODE = 4
 };
 
 enum ControllerChoose : int8_t {

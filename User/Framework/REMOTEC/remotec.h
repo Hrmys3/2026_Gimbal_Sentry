@@ -190,6 +190,8 @@ class Remotec
 {
 public:
 	bool is_rc_online_ = 0; //遥控器是否在线
+	RcProtectFlag rc_protect_flag_ = RC_PROTECT_ON;
+	ControlMode control_mode_ = RC_MODE;
 
 	uint32_t times_ = 0;
 	float yaw_speed_ = 0;
@@ -199,9 +201,9 @@ public:
 	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
 	int8_t FricStatus = CLOSEFRIC;
 	int8_t Last_FricStatus = OPENFRIC;
-	ControlMode control_mode_ = RC_MODE;
+
 	int16_t rc_get_new_data_ = 0;//检测键值是否在发送/更新
-	FireMode FireMode = NO_FIRE;
+	FireMode fire_mode_ = NO_FIRE;
 
 	void GetRcValueFromFsi6x(const uint8_t* rc_data);
 	void SmallValueHandle();
@@ -214,6 +216,8 @@ public:
 	void portSetFireMode(void);
 	void Update(void);
 	int getSwitch_A(void){return rc_switch_A;}
+	void portSetProtect(void);
+	void portSetControlMode(void);
 
 	int16_t getrc_left_horizontal() const{return rc_left_horizontal;}
 	int16_t getrc_left_vertical() const{return rc_left_vertical;}

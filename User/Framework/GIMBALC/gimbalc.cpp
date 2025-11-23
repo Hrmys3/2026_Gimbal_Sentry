@@ -55,75 +55,137 @@ void Gimbalc::YawEcdClean(void) //无问题
 void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWithRC
 {
 	MyRemote.Update();
-
-	chassis_motion_mode_ =  MyRemote.chassis_motion_mode_;
+	rc_protect_flag_ = MyRemote.rc_protect_flag_;
 	control_mode_ =  MyRemote.control_mode_;
 
+	switch (control_mode_) {
+		case KEY_MODE:
+		case RC_MODE:
+		case AUTOAIM_MODE:
+			chassis_motion_mode_ =  MyRemote.chassis_motion_mode_;
 #ifdef VT13
-	warning_ = MyRemote.ProtectMode;
-	rc_protect_flag_ = MyRemote.rc_protect_flag_;
+			warning_ = MyRemote.ProtectMode;
 
-	if (MyRemote.portIsAutoAim()) {
-		control_mode_ = AUTOAIM_MODE;
-	}
+			if (MyRemote.portIsAutoAim()) {
+				control_mode_ = AUTOAIM_MODE;
+			}
 #elif defined FSI6X
-	warning_ = MyRemote.FricStatus;
+			warning_ = MyRemote.FricStatus; //?
 #endif
+			break;
+		case NAV_MODE:
+			//TODO
+			break;
+	}
 
 	chassis_vz_ = -ChassisYawPid.Out; //这是啥呀？ 这个为啥在云台这里？
 
 	//1. 更新目标值
 	if (protect_flag_ == PROTECT_OFF) //非保护模式
 	{
-		if (control_mode_ == KEY_MODE || control_mode_ == RC_MODE) //非自瞄模式，使用键鼠或者遥控器控制
-		{
-			yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
-			pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
-			vision_receive.fire = 0;
-		}
-
-		else if (control_mode_ == AUTOAIM_MODE)
-		{
-			if (vision_receive.control == 1)
-			{
-				//在当前姿态值上加减
-				vision_lost_timer_ = 0;
-
-				if (vision_receive.id != last_vision_id_){ //上位机发来的ID更新
-					// //更正上位机1发来的偏移量
-					// if(vision_receive.offset_yaw>284) vision_receive.offset_yaw -= 360;
-					// if(vision_receive.offset_yaw<-284) vision_receive.offset_yaw += 360;
-
-					//上位机给出角度偏移过大时，视为发生错误，不执行旋转
-					if (abs(motors[1].measure_angle_ - vision_receive.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.auto_yaw_target) > 50)
-					{
-
-					}
-
-					else //上位机给出数据正确
-					{
-						//目标角度设置为 当前角度+上位机给的偏移量
-						yaw_target_angle_ = vision_receive.auto_yaw_target;
-						pitch_target_angle_ = vision_receive.auto_pitch_target;
-					}
-					last_vision_id_ = vision_receive.id ;
-				}
-
-				else { //id未更新，不执行旋转
-
-				}
-
-			}
-			else //按了自瞄，但上位机没有看到目标，控制指令control=0
-			{
-				vision_lost_timer_++;
-			}
-			if (vision_lost_timer_ >= 7)
-			{
+		switch (control_mode_) {
+			case KEY_MODE:
+			case RC_MODE:
+				yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
+				pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
 				vision_receive.fire = 0;
-				vision_lost_timer_ = 0;
-			}
+				break;
+
+			case AUTOAIM_MODE:
+				if (vision_receive.control == 1)
+				{
+					//在当前姿态值上加减
+					vision_lost_timer_ = 0;
+
+					if (vision_receive.id != last_vision_id_){ //上位机发来的ID更新
+						// //更正上位机1发来的偏移量
+						// if(vision_receive.offset_yaw>284) vision_receive.offset_yaw -= 360;
+						// if(vision_receive.offset_yaw<-284) vision_receive.offset_yaw += 360;
+
+						//上位机给出角度偏移过大时，视为发生错误，不执行旋转
+						if (abs(motors[1].measure_angle_ - vision_receive.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.auto_yaw_target) > 50)
+						{
+
+						}
+
+						else //上位机给出数据正确
+						{
+							//目标角度设置为 当前角度+上位机给的偏移量
+							yaw_target_angle_ = vision_receive.auto_yaw_target;
+							pitch_target_angle_ = vision_receive.auto_pitch_target;
+						}
+						last_vision_id_ = vision_receive.id ;
+					}
+
+					else { //id未更新，不执行旋转
+
+					}
+
+				}
+				else //按了自瞄，但上位机没有看到目标，控制指令control=0
+				{
+					vision_lost_timer_++;
+				}
+				if (vision_lost_timer_ >= 7)
+				{
+					vision_receive.fire = 0;
+					vision_lost_timer_ = 0;
+				}
+				break;
+
+			case NAV_MODE:
+				//TODO:
+				break;
 		}
+		// if (control_mode_ == KEY_MODE || control_mode_ == RC_MODE) //非自瞄模式，使用键鼠或者遥控器控制
+		// {
+		// 	yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
+		// 	pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
+		// 	vision_receive.fire = 0;
+		// }
+
+		// else if (control_mode_ == AUTOAIM_MODE)
+		// {
+		// 	if (vision_receive.control == 1)
+		// 	{
+		// 		//在当前姿态值上加减
+		// 		vision_lost_timer_ = 0;
+		//
+		// 		if (vision_receive.id != last_vision_id_){ //上位机发来的ID更新
+		// 			// //更正上位机1发来的偏移量
+		// 			// if(vision_receive.offset_yaw>284) vision_receive.offset_yaw -= 360;
+		// 			// if(vision_receive.offset_yaw<-284) vision_receive.offset_yaw += 360;
+		//
+		// 			//上位机给出角度偏移过大时，视为发生错误，不执行旋转
+		// 			if (abs(motors[1].measure_angle_ - vision_receive.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.auto_yaw_target) > 50)
+		// 			{
+		//
+		// 			}
+		//
+		// 			else //上位机给出数据正确
+		// 			{
+		// 				//目标角度设置为 当前角度+上位机给的偏移量
+		// 				yaw_target_angle_ = vision_receive.auto_yaw_target;
+		// 				pitch_target_angle_ = vision_receive.auto_pitch_target;
+		// 			}
+		// 			last_vision_id_ = vision_receive.id ;
+		// 		}
+		//
+		// 		else { //id未更新，不执行旋转
+		//
+		// 		}
+		//
+		// 	}
+		// 	else //按了自瞄，但上位机没有看到目标，控制指令control=0
+		// 	{
+		// 		vision_lost_timer_++;
+		// 	}
+		// 	if (vision_lost_timer_ >= 7)
+		// 	{
+		// 		vision_receive.fire = 0;
+		// 		vision_lost_timer_ = 0;
+		// 	}
+		// }
 
 		//YawTarget限幅，避免疯转
 		if (yaw_target_angle_ - motors[YAW].measure_angle_ > 80) yaw_target_angle_ = motors[YAW].measure_angle_ + 80;
@@ -274,6 +336,10 @@ void Gimbalc::ControllerParamChoose(int8_t control_mode)
 
 			break;
 		}
+
+		case NAV_MODE:
+			//TODO：
+			break;
 	}
 }
 
@@ -292,6 +358,9 @@ void Gimbalc::ControllerCompute()
 			break;
 		case AUTOAIM_MODE:
 			ControllerParamChoose(AUTOAIM_MODE);
+			break;
+		case NAV_MODE:
+			ControllerParamChoose(NAV_MODE);
 	}
 
 	//在小陀螺+自瞄模式下进一步更新部分参数
@@ -386,10 +455,10 @@ void Gimbalc::ProtectMode()
 					shoot.ram_pos_pid.Target = 0;
 					shoot.ram_pos_pid.Err_all = 0;
 					shoot.rammer_flag_ = 0;
-					shoot.RammerControl();//通电时默认连发
+					shoot.ShootControl();//通电时默认连发
 					shoot.motors[RAM].Clear();
 				}
-				shoot.FricSpeedReset();
+				shoot.FricControl();
 				set_ram_status_ = OPEN_RAM;
 				break;
 			}

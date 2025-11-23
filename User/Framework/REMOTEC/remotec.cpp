@@ -22,6 +22,7 @@ Remotec MyRemote;
 
 //遥控器1：vt13
 #ifdef VT13
+
 //receive data, 21bytes one frame, but set 36 bytes
 //接收原始数据，为21个字节，给了36个字节长度，防止DMA传输越界
 static uint8_t vt13_rx_buf[2][VT13_RX_BUF_NUM];
@@ -635,6 +636,41 @@ void Remotec::SmallValueHandle()
 	if (abs(rc_right_vertical) < 5)rc_right_vertical = 0;
 }
 
+void Remotec::portSetProtect() {
+	switch (rc_switch_A) {
+		case HIGH:
+			rc_protect_flag_ = RC_PROTECT_ON;
+			break;
+		case LOW:
+			rc_protect_flag_ = RC_PROTECT_OFF;
+			break;
+	}
+}
+
+void Remotec::portSetControlMode() {
+	switch (rc_switch_D) {
+		case HIGH:
+			control_mode_ = RC_MODE;
+			break;
+		case LOW:
+			control_mode_ = NAV_MODE;
+			break;
+	}
+}
+
+void Remotec::portSetCarMode(void)
+{
+	if (rc_switch_B == HIGH)
+	{
+		chassis_motion_mode_ = FOLLOW;
+	}
+	else if (rc_switch_C == LOW)
+	{
+		chassis_motion_mode_ = SPIN;
+	}
+	last_chassis_motion_mode_ = chassis_motion_mode_;
+}
+
 /**
  * @brief 设置云台偏航轴目标速度
  * @param[in] none
@@ -675,26 +711,6 @@ void Remotec::portSetVy(void)
 	vy_ = (float)rc_left_vertical * 200.0f / 784.0f;
 }
 
-/**
- * @brief 设置底盘运动模式
- * @param[in] none
- * @retval none
- */
-void Remotec::portSetCarMode(void)
-{
-	if (rc_switch_C == MIDDLE)
-	{
-		// CarMode = SUIDONG;
-		chassis_motion_mode_ = FOLLOW;
-	}
-	else if (rc_switch_C == LOW)
-	{
-		// CarMode = TUOLUO;
-		chassis_motion_mode_ = SPIN;
-	}
-	// Last_CarMode = CarMode;
-	last_chassis_motion_mode_ = chassis_motion_mode_;
-}
 
 /**
  * @brief 设置摩擦轮状态
@@ -703,15 +719,15 @@ void Remotec::portSetCarMode(void)
  */
 void Remotec::portSetFric(void)
 {
-	if (rc_switch_D == HIGH)
-	{
-		FricStatus = CLOSEFRIC;
-	}
-	else if (rc_switch_D == LOW)
-	{
-		FricStatus = OPENFRIC;
-	}
-	Last_FricStatus = FricStatus;
+	// if (rc_switch_D == HIGH)
+	// {
+	// 	FricStatus = CLOSEFRIC;
+	// }
+	// else if (rc_switch_D == LOW)
+	// {
+	// 	FricStatus = OPENFRIC;
+	// }
+	// Last_FricStatus = FricStatus;
 }
 
 /**
@@ -721,18 +737,18 @@ void Remotec::portSetFric(void)
  */
 void Remotec::portSetFireMode(void)
 {
-	if (rc_switch_A == HIGH && rc_switch_A_Last == HIGH)
-	{
-		FireMode = NO_FIRE;
-	}
-	if (rc_switch_A == LOW && rc_switch_A_Last == HIGH)
-	{
-		FireMode = SINGLE;
-	}
-	if (rc_switch_A == LOW && rc_switch_A_Last == LOW)
-	{
-		FireMode = CONTINUOUS;
-	}
+	// if (rc_switch_A == HIGH && rc_switch_A_Last == HIGH)
+	// {
+	// 	fire_mode_ = NO_FIRE;
+	// }
+	// if (rc_switch_A == LOW && rc_switch_A_Last == HIGH)
+	// {
+	// 	fire_mode_ = SINGLE;
+	// }
+	// if (rc_switch_A == LOW && rc_switch_A_Last == LOW)
+	// {
+	// 	fire_mode_ = CONTINUOUS;
+	// }
 }
 
 /**
@@ -742,12 +758,33 @@ void Remotec::portSetFireMode(void)
  */
 void Remotec::Update()
 {
-	portSetFric();
-	portSetCarMode();
-	portSetVx();
-	portSetVy();
-	portSetPihSpeed();
-	portSetYawSpeed();
+	portSetProtect();
+	portSetControlMode();
+	switch (control_mode_) {
+		case KEY_MODE:
+		case RC_MODE:
+			portSetFric();
+			portSetCarMode();
+			portSetVx();
+			portSetVy();
+			portSetPihSpeed();
+			portSetYawSpeed();
+			break;
+		case AUTOAIM_MODE:
+			portSetFric();
+			portSetCarMode();
+			portSetVx();
+			portSetVy();
+			break;
+		case NAV_MODE:
+			break;
+	}
+	// portSetFric();
+	// portSetCarMode();
+	// portSetVx();
+	// portSetVy();
+	// portSetPihSpeed();
+	// portSetYawSpeed();
 }
 
 #endif
