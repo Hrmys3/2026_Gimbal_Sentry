@@ -526,7 +526,7 @@ void Gimbalc::SendChassisData()
 // 			chassis_comm_status_ = 0;
 // 			break;
 // 	}
-	can.ChassisSendCmd(MyRemote.vx_ * 2,MyRemote.vy_ * 2,motors[YAW].angle_ecd_ - yaw_bias_,chassis_motion_mode_, is_gimbal_online_ );
+	can.ChassisSendCmd(MyRemote.vx_ * 2 ,MyRemote.vy_ * 2,motors[YAW].angle_ecd_ - yaw_bias_, chassis_motion_mode_, is_gimbal_online_ );
 }
 
 void Gimbalc::SendCurrent()
@@ -571,7 +571,8 @@ void Gimbalc::ControlLoop()
 	// usart_printf("%d %d\r\n", protect_flag_, rc_protect_flag_);
 	// usart_printf("%.1f\r\n", motors[YAW].pole_ * YawSMC.u / 2.0);
 	// usart_printf("%.1f,%.1f\r\n", yaw_target_angle_, motors[YAW].measure_angle_); //measure一直是0
-// usart_printf("%.1f,%.1f\r\n", motors[YAW].angle_ecd_, motors[YAW].angle_imu_);
+usart_printf("%.1f,%.1f\r\n", motors[YAW].angle_ecd_, motors[YAW].angle_imu_);
+	// usart_printf("%d,%d,%d\r\n",motors[YAW].is_motor_online_ , IS_IMU_OK, rc_protect_flag_);
 	SendChassisData();
 	SendCurrent();
 }

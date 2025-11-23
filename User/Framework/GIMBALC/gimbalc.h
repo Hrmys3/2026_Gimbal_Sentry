@@ -133,7 +133,7 @@ public:
 	ControlMode control_mode_;
 
 	float yaw_target_angle_, pitch_target_angle_;
-	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 104.0f, yaw_bias_, chassis_vz_;
+	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 64.0f, yaw_bias_, chassis_vz_;
 	SetRammerStatus set_ram_status_;
 
 	Motor motors[2]

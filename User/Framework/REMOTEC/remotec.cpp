@@ -671,7 +671,7 @@ void Remotec::portSetCarMode(void)
 	{
 		chassis_motion_mode_ = FOLLOW;
 	}
-	else if (rc_switch_C == LOW)
+	else if (rc_switch_B == LOW)
 	{
 		chassis_motion_mode_ = SPIN;
 	}
