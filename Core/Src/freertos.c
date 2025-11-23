@@ -49,7 +49,7 @@
 /* USER CODE END Variables */
 osThreadId defaultTaskHandle;
 osThreadId GimbalControlTaHandle;
-osThreadId MInipcComTaHandle;
+osThreadId MinipcComTaHandle;
 osThreadId imuTaskHandle;
 uint32_t imuTaskBuffer[ 1024 ];
 osStaticThreadDef_t imuTaskControlBlock;
@@ -118,9 +118,9 @@ void MX_FREERTOS_Init(void) {
   osThreadDef(GimbalControlTa, GimbalControlTask, osPriorityHigh, 0, 2048);
   GimbalControlTaHandle = osThreadCreate(osThread(GimbalControlTa), NULL);
 
-  /* definition and creation of MInipcComTa */
-  osThreadDef(MInipcComTa, MinipcComTask, osPriorityLow, 0, 1024);
-  MInipcComTaHandle = osThreadCreate(osThread(MInipcComTa), NULL);
+  /* definition and creation of MinipcComTa */
+  osThreadDef(MinipcComTa, MinipcComTask, osPriorityLow, 0, 1024);
+  MinipcComTaHandle = osThreadCreate(osThread(MinipcComTa), NULL);
 
   /* definition and creation of imuTask */
   osThreadStaticDef(imuTask, INS_task, osPriorityRealtime, 0, 1024, imuTaskBuffer, &imuTaskControlBlock);
