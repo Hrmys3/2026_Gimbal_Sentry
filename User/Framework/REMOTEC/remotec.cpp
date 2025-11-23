@@ -503,6 +503,7 @@ void RemotecInit(void)
  */
 void REMOTEC_UartIrqHandler(void)
 {
+	// usart_printf("11\r\n"); //OK
 	if (huart3.Instance->SR & UART_FLAG_RXNE)//接收到数据
 	{
 		__HAL_UART_CLEAR_PEFLAG(&huart3);
@@ -599,20 +600,21 @@ void Remotec::GetRcValueFromFsi6x(const uint8_t* rc_data)
     FSI6X_CHANNEL_10 = static_cast<int16_t>(((rc_data[14] << 5 | rc_data[13] >> 3) & 0x7FF) - FSI6X_OFFSET);
 
     rc_switch_A = ReturnSwitchStatus(rc_switch_A);
+	// usart_printf("%d\r\n", rc_switch_A); //OK
     rc_switch_B = ReturnSwitchStatus(rc_switch_B);
     rc_switch_C = ReturnSwitchStatus(rc_switch_C);
     rc_switch_D = ReturnSwitchStatus(rc_switch_D);
 
-	if (rc_switch_C == HIGH || rc_data[23] >> 2 & 0x01 || rc_data[23] >> 3 & 0x01)
-	{
-		rc_get_new_data_ = 1145;
-		is_rc_online_ = false;
-	}
-	else
-	{
-		rc_get_new_data_ = 0;
-		is_rc_online_ = true;
-	}
+	// if (rc_switch_C == HIGH || rc_data[23] >> 2 & 0x01 || rc_data[23] >> 3 & 0x01)
+	// {
+	// 	rc_get_new_data_ = 1145;
+	// 	is_rc_online_ = false;
+	// }
+	// else
+	// {
+	// 	rc_get_new_data_ = 0;
+	// 	is_rc_online_ = true;
+	// }
 
     rc_left_horizontal_last  = rc_left_horizontal;
     rc_left_vertical_last    = rc_left_vertical;
@@ -636,14 +638,19 @@ void Remotec::SmallValueHandle()
 	if (abs(rc_right_vertical) < 5)rc_right_vertical = 0;
 }
 
-void Remotec::portSetProtect() {
+void Remotec::portSetProtect() { //没跑
 	switch (rc_switch_A) {
 		case HIGH:
+			// usart_printf("11\r\n"); //OK
 			rc_protect_flag_ = RC_PROTECT_ON;
 			break;
 		case LOW:
+			// usart_printf("22\r\n"); //OK
 			rc_protect_flag_ = RC_PROTECT_OFF;
 			break;
+		// case MIDDLE:
+		// 	// usart_printf("33\r\n"); //一直是MIDDLE
+		// 	break;
 	}
 }
 

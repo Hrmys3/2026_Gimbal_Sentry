@@ -910,16 +910,17 @@ void SPI_RxCallBack(void)
 //}
 
 float Yaw_Angle, Pih_Angle;
-float IMU_Angle(int8_t Witch_angle)
+float IMU_Angle(int8_t which_angle)
 {
 //	Angle = get_INS_angle_point();
 	Yaw_Angle = INS.YawTotalAngle;
 	Pih_Angle = INS.Pitch;
-	switch (Witch_angle)
+	// usart_printf("%.1f\r\n", INS.YawTotalAngle); //OK
+	switch (which_angle)
 	{
-	case 1:
+	case 0:
 		return Yaw_Angle;
-	case 2:
+	case 1:
 		return Pih_Angle;
 	default:
 		return 0;
@@ -935,9 +936,9 @@ float IMU_Speed(int8_t Which_angle)
 	Pih_Speed = INS.Gyro[0] * 9.55f;
 	switch (Which_angle)
 	{
-	case 1:
+	case 0:
 		return Yaw_Speed;
-	case 2:
+	case 1:
 		return Pih_Speed;
 	default:
 		return 0;

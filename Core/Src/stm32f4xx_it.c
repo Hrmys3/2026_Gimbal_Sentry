@@ -306,7 +306,7 @@ void USART3_IRQHandler(void)
   /* USER CODE END USART3_IRQn 0 */
   HAL_UART_IRQHandler(&huart3);
   /* USER CODE BEGIN USART3_IRQn 1 */
-
+  REMOTEC_UartIrqHandler();
   /* USER CODE END USART3_IRQn 1 */
 }
 
@@ -503,7 +503,9 @@ void USART6_IRQHandler(void)
   HAL_UART_IRQHandler(&huart6);
   /* USER CODE BEGIN USART6_IRQn 1 */
 //	DEBUGC_UartIrqHandler(&huart6);
+#ifdef VT13
   REMOTEC_UartIrqHandler();
+#endif
   /* USER CODE END USART6_IRQn 1 */
 }
 

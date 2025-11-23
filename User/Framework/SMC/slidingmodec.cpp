@@ -65,4 +65,5 @@ void SMC::SMC_Tick(float angle_now,float angle_vel)
 
 	target_last = target;
 	// last_speed = current_speed;
+	// usart_printf("u:%.1f\r\n", u);
 }

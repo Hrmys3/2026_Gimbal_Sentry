@@ -138,7 +138,7 @@ public:
 
 	Motor motors[2]
 	{
-		{GYR_MODE,SLIDING,&hcan2,1.0,8192.0f,1,CAN_YAW_RCV_ID},
+		{GYR_MODE,SLIDING,&hcan1,1.0,8192.0f,1,CAN_YAW_RCV_ID}, //这里也要改哇！！！
 		{GYR_MODE,MATLAB_PID,&hcan1,1.0,8192.0f,-1,CAN_PIH_RCV_ID},
 	};
 

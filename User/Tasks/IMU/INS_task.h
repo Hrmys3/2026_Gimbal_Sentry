@@ -29,7 +29,7 @@ extern "C" {
 #include <stdint.h>
 #include "struct_typedef.h"
 #include "BMI088driver.h"
-
+#include "usartio.h"
 
 #define SPI_DMA_GYRO_LENGHT       8
 #define SPI_DMA_ACCEL_LENGHT      9
@@ -241,7 +241,7 @@ typedef struct
 	float pitch;
 	float roll;
 } Get_IMUNaiveAngle;
-float IMU_Angle(int8_t Witch_angle);
+float IMU_Angle(int8_t which_angle);
 float IMU_Speed(int8_t Which_angle);
 Get_IMUNaiveAngle IMU_NaiveAngle(void);
 extern bool_t IS_IMU_OK;

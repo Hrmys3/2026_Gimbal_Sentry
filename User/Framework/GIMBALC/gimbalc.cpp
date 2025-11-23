@@ -55,6 +55,7 @@ void Gimbalc::YawEcdClean(void) //无问题
 void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWithRC
 {
 	MyRemote.Update();
+	// usart_printf("33\r\n"); //OK
 	rc_protect_flag_ = MyRemote.rc_protect_flag_;
 	control_mode_ =  MyRemote.control_mode_;
 
@@ -89,6 +90,7 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 				yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
 				pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
 				vision_receive.fire = 0;
+				// usart_printf("%.1f,%.1f\r\n", yaw_target_angle_, MyRemote.yaw_speed_);
 				break;
 
 			case AUTOAIM_MODE:
@@ -301,7 +303,7 @@ void Gimbalc::ControllerParamChoose(int8_t control_mode)
 
 		case RC_MODE: //遥控器模式
 		{
-			YawSMC.C = 25; //23
+			YawSMC.C = 20; //23 //25
 			YawSMC.K = 170; //160
 
 			Pid_In.PihP_P = 2.5;
@@ -413,8 +415,11 @@ void Gimbalc::ControllerCompute()
 
 void Gimbalc::ProtectMode()
 {
-	if(!motors[YAW].is_motor_online_ || !motors[PITCH].is_motor_online_ || IS_IMU_OK == 0 || !MyRemote.is_rc_online_ || rc_protect_flag_ == RC_PROTECT_ON)
+	if(!motors[YAW].is_motor_online_ || /*!motors[PITCH].is_motor_online_ ||*/ IS_IMU_OK == 0 || /*!MyRemote.is_rc_online_ ||*/ rc_protect_flag_ == RC_PROTECT_ON)
 	{
+		// usart_printf("%d,%d,%d\r\n",motors[YAW].is_motor_online_ , IS_IMU_OK, rc_protect_flag_);
+//YAW电机不在线
+		// usart_printf("%d\r\n", motors[YAW].timer); timer有问题
 		protect_flag_ = PROTECT_ON;
 	}
 	else
@@ -425,44 +430,44 @@ void Gimbalc::ProtectMode()
 	//云台非保护模式下，进一步处理发射机构的保护模式
 	if (protect_flag_ == PROTECT_OFF)
 	{
-		if(last_warning_ != TOKEY && warning_ == TOKEY)
-		{
-			set_ram_status_ = OPEN_RAM;
-			warning_ = OPENFRIC;
-#ifdef VT13
-			MyRemote.LastProtectMode = OPENFRIC;
-#elif defined FSI6X
-			MyRemote.Last_FricStatus = OPENFRIC;
-#endif
-		}
-
-		switch (warning_)
-		{
-			case CLOSEFRIC:
-			{
-				set_ram_status_ = CLOSE_RAM;
-				shoot.speed_pids[RAM].Out = 0;
-				shoot.FricSpeedClean();
-				break;
-			}
-
-			case OPENFRIC:
-			{
-				if (last_warning_ != OPENFRIC || last_protect_flag_ == PROTECT_ON) //不能在断电的时候由连发切单发，且还是有一定幅度的反转 大概10°
-				{
-					//rammer电机重置
-					shoot.speed_pids[RAM].Err_all = 0;
-					shoot.ram_pos_pid.Target = 0;
-					shoot.ram_pos_pid.Err_all = 0;
-					shoot.rammer_flag_ = 0;
-					shoot.ShootControl();//通电时默认连发
-					shoot.motors[RAM].Clear();
-				}
-				shoot.FricControl();
-				set_ram_status_ = OPEN_RAM;
-				break;
-			}
-		}
+// 		if(last_warning_ != TOKEY && warning_ == TOKEY)
+// 		{
+// 			set_ram_status_ = OPEN_RAM;
+// 			warning_ = OPENFRIC;
+// #ifdef VT13
+// 			MyRemote.LastProtectMode = OPENFRIC;
+// #elif defined FSI6X
+// 			MyRemote.Last_FricStatus = OPENFRIC;
+// #endif
+// 		}
+//
+// 		switch (warning_)
+// 		{
+// 			case CLOSEFRIC:
+// 			{
+// 				set_ram_status_ = CLOSE_RAM;
+// 				shoot.speed_pids[RAM].Out = 0;
+// 				shoot.FricSpeedClean();
+// 				break;
+// 			}
+//
+// 			case OPENFRIC:
+// 			{
+// 				if (last_warning_ != OPENFRIC || last_protect_flag_ == PROTECT_ON) //不能在断电的时候由连发切单发，且还是有一定幅度的反转 大概10°
+// 				{
+// 					//rammer电机重置
+// 					shoot.speed_pids[RAM].Err_all = 0;
+// 					shoot.ram_pos_pid.Target = 0;
+// 					shoot.ram_pos_pid.Err_all = 0;
+// 					shoot.rammer_flag_ = 0;
+// 					shoot.ShootControl();//通电时默认连发
+// 					shoot.motors[RAM].Clear();
+// 				}
+// 				shoot.FricControl();
+// 				set_ram_status_ = OPEN_RAM;
+// 				break;
+// 			}
+// 		}
 	}
 
 	//云台开启保护模式，发射机构也开启保护模式
@@ -506,21 +511,22 @@ void Gimbalc::SendChassisData()
 	if (MyRemote.rc_ctrl_.key.R.Now_State) set_ram_status_  = CRAZY_RAM;
 #endif
 
-	switch (chassis_comm_status_) //0 1 错开发送，避免挤占can通道
-	{
-		case 0:
-			can.ChassisSendCmd(MyRemote.vx_*2,MyRemote.vy_*2, chassis_vz_*0.8, 0,is_gimbal_online_ ); //错开发送
-			chassis_comm_status_ = 1;
-			break;
-		case 1:
-#ifdef VT13
-			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, MyRemote.portIsRedrawing());//累计误差消除  portIsToSentry()机间通信没用
-#elif defined FSI6X
-			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, 0);//累计误差消除  portIsToSentry()机间通信没用
-#endif
-			chassis_comm_status_ = 0;
-			break;
-	}
+	// switch (chassis_comm_status_) //0 1 错开发送，避免挤占can通道
+	// {
+	// 	case 0:
+			// can.ChassisSendCmd(MyRemote.vx_*2,MyRemote.vy_*2, chassis_vz_*0.8, chassis_motion_mode_,is_gimbal_online_ ); //错开发送
+			// chassis_comm_status_ = 1;
+// 			break;
+// 		case 1:
+// #ifdef VT13
+// 			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, MyRemote.portIsRedrawing());//累计误差消除  portIsToSentry()机间通信没用
+// #elif defined FSI6X
+// 			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, 0);//累计误差消除  portIsToSentry()机间通信没用
+// #endif
+// 			chassis_comm_status_ = 0;
+// 			break;
+// 	}
+	can.ChassisSendCmd(MyRemote.vx_ * 2,MyRemote.vy_ * 2,motors[YAW].angle_ecd_ - yaw_bias_,chassis_motion_mode_, is_gimbal_online_ );
 }
 
 void Gimbalc::SendCurrent()
@@ -532,7 +538,7 @@ void Gimbalc::SendCurrent()
 		can.YawSendCurrent(motors[YAW].pole_ * Pid_Out.YawCurrent);
 		break;
 	case SLIDING: //一般使用该模式
-		can.YawSendCurrent(motors[YAW].pole_ * YawSMC.u);
+		can.YawSendCurrent(motors[YAW].pole_ * YawSMC.u); //正反馈了！
 		break;
 	case NORMAL_PID:
 		can.YawSendCurrent(motors[YAW].pole_ * speed_pid[YAW].Out);
@@ -550,7 +556,7 @@ void Gimbalc::SendCurrent()
 		break;
 	}
 
-	can.ShootSendCurrent(shoot.speed_pids[FRIC_L].Out,shoot.speed_pids[FRIC_R].Out,shoot.speed_pids[RAM].Out,0);
+	// can.ShootSendCurrent(shoot.speed_pids[FRIC_L].Out,shoot.speed_pids[FRIC_R].Out,shoot.speed_pids[RAM].Out,0);
 }
 
 //matlab生成控制器 先用一个大循环，后期移植到task
@@ -562,24 +568,17 @@ void Gimbalc::ControlLoop()
 	UpdateTarget();
 	ControllerCompute();
 	ProtectMode();
-
+	// usart_printf("%d %d\r\n", protect_flag_, rc_protect_flag_);
+	// usart_printf("%.1f\r\n", motors[YAW].pole_ * YawSMC.u / 2.0);
+	// usart_printf("%.1f,%.1f\r\n", yaw_target_angle_, motors[YAW].measure_angle_); //measure一直是0
+// usart_printf("%.1f,%.1f\r\n", motors[YAW].angle_ecd_, motors[YAW].angle_imu_);
 	SendChassisData();
 	SendCurrent();
 }
 
 void Gimbalc::PrintfTest(void)
 {
-	//if (MyRemote.portIsZimiao() == 1) usart_printf("111\r\n");
-	//usart_printf("%.2f, %.2f, %.2f\r\n", vision_receive.offset_yaw, YawTarget, motors[0].Motor_Angle);
-	// usart_printf("%.2f\r\n",omni.motors[0].Speed_Ecd);
-	//usart_printf("%.2f\r\n",motors[1].Angle_Ecd);
-	//usart_printf("%d \r\n", MyRemote.rc_ctrl.rc.mode_sw);
-	//usart_printf("%d\r\n",MyRemote.rc_ctrl.rc.wheel);
-	// usart_printf("%d\r\n",MyRemote.rc_ctrl.rc.ch[0]);
-	// usart_printf("%f\r\n",Pid_Out.PihCurrent);
-	//usart_printf("%.2f %.2f %.2f %.2f\r\n",motors[0].Angle_Ecd, motors[0].Angle_Imu, INS.Yaw, INS.YawTotalAngle);
-	// usart_printf("%f,%f,%f,%f,%d,%d\r\n",motors[0].angle_imu_,motors[1].angle_imu_,motors[0].measure_speed_,motors[1].measure_speed_,motors[0].is_motor_online_,motors[1].is_motor_online_);
-	// usart_printf("%d %.1f\r\n", control_mode_, yaw_target_angle_);
+
 } //放一些常用的打印
 
 //以下是改变随动方向的函数接口

@@ -31,8 +31,10 @@ void Motor::UpdateMeasureAngle() {
     speed_ecd_ = speed_can_ / ratio_;
 
     if (can_id_ == CAN_YAW_RCV_ID) {
+        //OK
         angle_imu_ = IMU_Angle(YAW);
         speed_imu_ = IMU_Speed(YAW);
+        // usart_printf("%.1f\r\n", angle_imu_);
     } else if (can_id_ == CAN_PIH_RCV_ID) {
         angle_imu_ = IMU_Angle(PITCH);
         speed_imu_ = IMU_Speed(PITCH);
@@ -52,7 +54,9 @@ void Motor::UpdateMeasureAngle() {
             break;
     }
 
+    // usart_printf("%d\r\n", timer); 不应该在这里打，应该在实例化yaw电机之后打
     if (timer >= 200) {
+        // usart_printf("11\r\n"); 这里
         is_motor_online_ = 0;
     } else {
         is_motor_online_ = 1;
@@ -64,8 +68,11 @@ void Motor::UpdateMeasureAngle() {
 
 void Motor::CanRcvLoop(CAN_HandleTypeDef *hcan,uint32_t Stdid, uint8_t *recvData) {
     if (hcan == can_line_) {
+        // usart_printf("11\r\n");//OK
+        // usart_printf("%d,%d\r\n", Stdid, can_id_);
         if (Stdid == can_id_) //在这里接收数据
         {
+            // usart_printf("aa\r\n");
             is_motor_online_ = 1;
             angle_can_ = (int16_t) (recvData[0] << 8 | recvData[1]); // 0~8191
             speed_can_ = (int16_t) (recvData[2] << 8 | recvData[3]); // prm
@@ -73,6 +80,7 @@ void Motor::CanRcvLoop(CAN_HandleTypeDef *hcan,uint32_t Stdid, uint8_t *recvData
             temperature_can_ = (int16_t) (recvData[6]); //温度
             null_can_ = (int16_t) (recvData[7]);
             timer = 0;
+            // usart_printf("timer\r\n");
             return;
         }
     }
