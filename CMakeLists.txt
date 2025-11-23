@@ -1,7 +1,7 @@
 #THIS FILE IS AUTO GENERATED FROM THE TEMPLATE! DO NOT CHANGE!
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_VERSION 1)
-cmake_minimum_required(VERSION 3.29)
+cmake_minimum_required(VERSION 3.31)
 
 # specify cross-compilers and tools
 set(CMAKE_C_COMPILER arm-none-eabi-gcc)
@@ -54,10 +54,10 @@ include_directories(User/Framework/ User/Framework/MOTOR User/Framework/PID User
         User/Tasks User/Framework/DEBUG User/MCUDriver/REMOTEC User/Framework/SHOOTC
         User/MCUDriver/CAN User/MCUDriver/POWER  User/MCUDriver/POWER User/MCUDriver/LED User/MCUDriver/LASER
         User/MCUDriver/TIM5  User/Framework/IMUC User/Framework/GIMBALC PID_stm32/
-        User/Framework/ADRC User/Framework/JUDGE User/Framework/MINIPC User/Framework/FILTERS USB_DEVICE/App USB_DEVICE/Target
+        User/Framework/ADRC User/Framework/JUDGE User/Framework/FILTERS USB_DEVICE/App USB_DEVICE/Target
         User/LOG  User/Framework/IWDG/  User/MCUDriver/SERVO/ User/MCUDriver/IMU User/Framework/IMU User/Tasks/IMU
         User/Framework/IMU/algorithm User/Framework/IMU/algorithm/Include User/Framework/IMU/controller User/Framework/IMU/devices User/MCUDriver/SPI User/MCUDriver/DELAY
-        User/Framework/SMC User/Framework/RC_IMU User/Framework/ALGORITHM)
+        User/Framework/SMC User/Framework/RC_IMU User/Framework/MINIPC User/Framework/ALGORITHM)
 
 # global macro definition
 add_definitions(

@@ -49,7 +49,7 @@
 /* USER CODE END Variables */
 osThreadId defaultTaskHandle;
 osThreadId GimbalControlTaHandle;
-osThreadId VisionComTaHandle;
+osThreadId MInipcComTaHandle;
 osThreadId imuTaskHandle;
 uint32_t imuTaskBuffer[ 1024 ];
 osStaticThreadDef_t imuTaskControlBlock;
@@ -61,7 +61,7 @@ osStaticThreadDef_t imuTaskControlBlock;
 
 void StartDefaultTask(void const * argument);
 void GimbalControlTask(void const * argument);
-void VisionComTask(void const * argument);
+void MinipcComTask(void const * argument);
 void INS_task(void const * argument);
 
 extern void MX_USB_DEVICE_Init(void);
@@ -118,9 +118,9 @@ void MX_FREERTOS_Init(void) {
   osThreadDef(GimbalControlTa, GimbalControlTask, osPriorityHigh, 0, 2048);
   GimbalControlTaHandle = osThreadCreate(osThread(GimbalControlTa), NULL);
 
-  /* definition and creation of VisionComTa */
-  osThreadDef(VisionComTa, VisionComTask, osPriorityLow, 0, 1024);
-  VisionComTaHandle = osThreadCreate(osThread(VisionComTa), NULL);
+  /* definition and creation of MInipcComTa */
+  osThreadDef(MInipcComTa, MinipcComTask, osPriorityLow, 0, 1024);
+  MInipcComTaHandle = osThreadCreate(osThread(MInipcComTa), NULL);
 
   /* definition and creation of imuTask */
   osThreadStaticDef(imuTask, INS_task, osPriorityRealtime, 0, 1024, imuTaskBuffer, &imuTaskControlBlock);
@@ -170,22 +170,22 @@ __weak void GimbalControlTask(void const * argument)
   /* USER CODE END GimbalControlTask */
 }
 
-/* USER CODE BEGIN Header_VisionComTask */
+/* USER CODE BEGIN Header_MinipcComTask */
 /**
-* @brief Function implementing the VisionComTa thread.
+* @brief Function implementing the MInipcComTa thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_VisionComTask */
-__weak void VisionComTask(void const * argument)
+/* USER CODE END Header_MinipcComTask */
+__weak void MinipcComTask(void const * argument)
 {
-  /* USER CODE BEGIN VisionComTask */
+  /* USER CODE BEGIN MinipcComTask */
   /* Infinite loop */
   for(;;)
   {
     osDelay(1);
   }
-  /* USER CODE END VisionComTask */
+  /* USER CODE END MinipcComTask */
 }
 
 /* USER CODE BEGIN Header_INS_task */
