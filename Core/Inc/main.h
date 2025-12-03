@@ -58,7 +58,7 @@ void MX_FREERTOS_Init(void);
 
 //[[noreturn]]
 
-void VisionComTask(void const* argument);
+void MinipcComTask(void const* argument);
 void GimbalControlTask(void const * argument);
 void INS_task(void const * argument);
 void BSP_Init(void);

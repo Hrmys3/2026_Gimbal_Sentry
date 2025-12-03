@@ -34,7 +34,7 @@
   * @return None
   * @note 此函数负责填充发送数据包并通过串口发送给上位机
   */
-void VisionChattingLoop(uint8_t mode)
+void MinipcComLoop(uint8_t mode)
 {
 //     // 设置数据包头，用于标识数据包开始
 //     send_packet.head[0] = 'E';
@@ -84,13 +84,13 @@ void VisionChattingLoop(uint8_t mode)
 //     //通过USB向上位机发送数据
 //     CDC_Transmit_FS(New_Buf, sizeof(Buf));
 
-    auto send_data = MiniPC::PrepareVisionSendPacket(mode);  // 封装以上所有逻辑
+    // auto send_data = MiniPC::PrepareVisionSendPacket(mode);  // 封装以上所有逻辑
 
     // 调试打印（如果需要）
     // print_packet_debug(send_data.data(), send_data.size());
 
     // 发送
-    CDC_Transmit_FS(send_data.data(), send_data.size());
+    // CDC_Transmit_FS(send_data.data(), send_data.size());
 }
 
 /**
@@ -99,9 +99,9 @@ void VisionChattingLoop(uint8_t mode)
   * @return None
   * @note 此函数是FreeRTOS任务，负责周期性地处理视觉通信
   */
-void VisionComTask(void const* argument)
+void MinipcComTask(void const* argument)
 {
-    /* USER CODE BEGIN VisionComTask */
+    /* USER CODE BEGIN MinipcComTask */
     portTickType CurrentTime;
 
     //static uint32_t print_time_debug = 0;   //调试用
@@ -110,7 +110,7 @@ void VisionComTask(void const* argument)
     for (;;)
     {
         CurrentTime = xTaskGetTickCount();
-        // VisionChattingLoop(MyRemote.portIsAutoAim());
+        MinipcComLoop(0);
 
         //调试用打印
         // if (CurrentTime - print_time_debug > 100) // 100ms间隔
@@ -122,7 +122,7 @@ void VisionComTask(void const* argument)
 
         vTaskDelayUntil(&CurrentTime, 10 / portTICK_RATE_MS);
     }
-    /* USER CODE END VisionComTask */
+    /* USER CODE END MinipcComTask */
 }
 
 //新增数据包打印函数（调试用）

@@ -270,11 +270,12 @@ static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t* Len)
 	USBD_CDC_SetRxBuffer(&hUsbDeviceFS, &Buf[0]);
 	USBD_CDC_ReceivePacket(&hUsbDeviceFS);
 
-	uint32_t crc = Verify_CRC16_Check_Sum(Buf, sizeof(vision_receive)); //crc校验
-	if (crc)
-	{
-		vision_receive = MiniPC::fromVectorVisionReceive(Buf);//校验成功
-	}
+	// uint32_t crc = Verify_CRC16_Check_Sum(Buf, sizeof(vision_receive)); //crc校验
+	// if (crc)
+	// {
+	// 	vision_receive = MiniPC::fromVectorVisionReceive(Buf);//校验成功
+	// }
+	nav_receive = MiniPC::fromVectorNavReceive(Buf);
 	return (USBD_OK);
 	/* USER CODE END 6 */
 }

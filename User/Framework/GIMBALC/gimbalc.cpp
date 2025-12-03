@@ -56,13 +56,13 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 {
 	MyRemote.Update();
 	// usart_printf("33\r\n"); //OK
-	rc_protect_flag_ = MyRemote.rc_protect_flag_;
+	// rc_protect_flag_ = MyRemote.rc_protect_flag_;
 	control_mode_ =  MyRemote.control_mode_;
 
-	switch (control_mode_) {
-		case KEY_MODE:
-		case RC_MODE:
-		case AUTOAIM_MODE:
+	// switch (control_mode_) {
+	// 	case KEY_MODE:
+	// 	case RC_MODE:
+	// 	case AUTOAIM_MODE:
 			chassis_motion_mode_ =  MyRemote.chassis_motion_mode_;
 #ifdef VT13
 			warning_ = MyRemote.ProtectMode;
@@ -73,18 +73,18 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 #elif defined FSI6X
 			warning_ = MyRemote.FricStatus; //?
 #endif
-			break;
-		case NAV_MODE:
-			//TODO
-			break;
-	}
+	// 		break;
+	// 	case NAV_MODE:
+	// 		//TODO
+	// 		break;
+	// }
 
 	chassis_vz_ = -ChassisYawPid.Out; //这是啥呀？ 这个为啥在云台这里？
 
 	//1. 更新目标值
 	if (protect_flag_ == PROTECT_OFF) //非保护模式
 	{
-		switch (control_mode_) {
+		switch (MyRemote.control_mode_) {
 			case KEY_MODE:
 			case RC_MODE:
 				yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
@@ -105,7 +105,7 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 						// if(vision_receive.offset_yaw<-284) vision_receive.offset_yaw += 360;
 
 						//上位机给出角度偏移过大时，视为发生错误，不执行旋转
-						if (abs(motors[1].measure_angle_ - vision_receive.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.auto_yaw_target) > 50)
+						if (abs(motors[1].measure_angle_ - vision_receive.pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.yaw_target) > 50)
 						{
 
 						}
@@ -113,8 +113,8 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 						else //上位机给出数据正确
 						{
 							//目标角度设置为 当前角度+上位机给的偏移量
-							yaw_target_angle_ = vision_receive.auto_yaw_target;
-							pitch_target_angle_ = vision_receive.auto_pitch_target;
+							yaw_target_angle_ = vision_receive.yaw_target;
+							pitch_target_angle_ = vision_receive.pitch_target;
 						}
 						last_vision_id_ = vision_receive.id ;
 					}
@@ -137,6 +137,9 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 
 			case NAV_MODE:
 				//TODO:
+				yaw_target_angle_ += MyRemote.yaw_speed_ * 5 / 1000;
+				pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
+				// usart_printf("")
 				break;
 		}
 		// if (control_mode_ == KEY_MODE || control_mode_ == RC_MODE) //非自瞄模式，使用键鼠或者遥控器控制
@@ -159,7 +162,7 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 		// 			// if(vision_receive.offset_yaw<-284) vision_receive.offset_yaw += 360;
 		//
 		// 			//上位机给出角度偏移过大时，视为发生错误，不执行旋转
-		// 			if (abs(motors[1].measure_angle_ - vision_receive.auto_pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.auto_yaw_target) > 50)
+		// 			if (abs(motors[1].measure_angle_ - vision_receive.pitch_target ) > 20 || abs(motors[0].measure_angle_ - vision_receive.yaw_target) > 50)
 		// 			{
 		//
 		// 			}
@@ -167,8 +170,8 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 		// 			else //上位机给出数据正确
 		// 			{
 		// 				//目标角度设置为 当前角度+上位机给的偏移量
-		// 				yaw_target_angle_ = vision_receive.auto_yaw_target;
-		// 				pitch_target_angle_ = vision_receive.auto_pitch_target;
+		// 				yaw_target_angle_ = vision_receive.yaw_target;
+		// 				pitch_target_angle_ = vision_receive.pitch_target;
 		// 			}
 		// 			last_vision_id_ = vision_receive.id ;
 		// 		}
@@ -199,7 +202,7 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 	if(chassis_motion_mode_ == SPIN && control_mode_ == AUTOAIM_MODE)
 	{
 		if (vision_receive.control == 1) {
-			yaw_target_angle_ = vision_receive.auto_yaw_target + gimbal.motors[YAW].speed_ecd_ * 0.025;
+			yaw_target_angle_ = vision_receive.yaw_target + gimbal.motors[YAW].speed_ecd_ * 0.025;
 		}
 	}
 
@@ -215,6 +218,7 @@ void Gimbalc::UpdateTarget(void) //这个函数太臃肿了，改掉 原名SetWi
 
 		if (chassis_follow_yaw_target_ - motors[YAW].angle_ecd_ > 180) chassis_follow_yaw_target_ -= 360; //加减2π
 		if (motors[YAW].angle_ecd_ - chassis_follow_yaw_target_ > 180) chassis_follow_yaw_target_ += 360;//优弧劣弧处理
+		// yaw_bias_ = chassis_follow_yaw_target_;
 		ChassisYawPid.Target = chassis_follow_yaw_target_; //YAW_Bias
 		break;
 	}
@@ -302,6 +306,7 @@ void Gimbalc::ControllerParamChoose(int8_t control_mode)
 		}
 
 		case RC_MODE: //遥控器模式
+		case NAV_MODE:
 		{
 			YawSMC.C = 20; //23 //25
 			YawSMC.K = 170; //160
@@ -339,9 +344,9 @@ void Gimbalc::ControllerParamChoose(int8_t control_mode)
 			break;
 		}
 
-		case NAV_MODE:
-			//TODO：
-			break;
+		// case NAV_MODE:
+		// 	//TODO：
+		// 	break;
 	}
 }
 
@@ -415,7 +420,7 @@ void Gimbalc::ControllerCompute()
 
 void Gimbalc::ProtectMode()
 {
-	if(!motors[YAW].is_motor_online_ || /*!motors[PITCH].is_motor_online_ ||*/ IS_IMU_OK == 0 || /*!MyRemote.is_rc_online_ ||*/ rc_protect_flag_ == RC_PROTECT_ON)
+	if(!motors[YAW].is_motor_online_ || /*!motors[PITCH].is_motor_online_ ||*/ IS_IMU_OK == 0 || !MyRemote.is_rc_online_ || MyRemote.rc_protect_flag_ == RC_PROTECT_ON)
 	{
 		// usart_printf("%d,%d,%d\r\n",motors[YAW].is_motor_online_ , IS_IMU_OK, rc_protect_flag_);
 //YAW电机不在线
@@ -507,6 +512,29 @@ void Gimbalc::SendChassisData()
 		is_gimbal_online_ = 0;
 	}
 
+	float yaw_relative = motors[YAW].angle_ecd_ - yaw_bias_;
+	yaw_relative = yaw_relative - 360.0f * floorf(yaw_relative / 360.0f + 0.5f); //只有一点点小帮助
+
+	// // 修复角度跳变问题
+	// static float last_yaw_relative = 0;
+	// float yaw_relative_raw = motors[YAW].angle_ecd_ - yaw_bias_;
+
+	// // 将角度规整到[-180, 180)范围
+	// yaw_relative_raw = fmodf(yaw_relative_raw, 360.0f);
+	// if (yaw_relative_raw >= 180.0f) yaw_relative_raw -= 360.0f;
+	// if (yaw_relative_raw < -180.0f) yaw_relative_raw += 360.0f;
+	//
+	// // 处理角度跳变，确保连续变化
+	// float delta_angle = yaw_relative_raw - last_yaw_relative;
+	// if (delta_angle > 180.0f) {
+	// 	yaw_relative_raw -= 360.0f;
+	// } else if (delta_angle < -180.0f) {
+	// 	yaw_relative_raw += 360.0f;
+	// }
+	//
+	// float yaw_relative = yaw_relative_raw;
+	// last_yaw_relative = yaw_relative; //没效果
+
 #ifdef VT13
 	if (MyRemote.rc_ctrl_.key.R.Now_State) set_ram_status_  = CRAZY_RAM;
 #endif
@@ -526,7 +554,8 @@ void Gimbalc::SendChassisData()
 // 			chassis_comm_status_ = 0;
 // 			break;
 // 	}
-	can.ChassisSendCmd(MyRemote.vx_ * 2 ,MyRemote.vy_ * 2,motors[YAW].angle_ecd_ - yaw_bias_, chassis_motion_mode_, is_gimbal_online_ );
+	// can.ChassisSendCmd(MyRemote.vx_ * 2 ,MyRemote.vy_ * 2,motors[YAW].angle_ecd_ - yaw_bias_, chassis_motion_mode_, is_gimbal_online_ );
+	can.ChassisSendCmd(MyRemote.vx_ * 2 ,MyRemote.vy_ * 2,yaw_relative, chassis_motion_mode_, is_gimbal_online_ );
 }
 
 void Gimbalc::SendCurrent()
@@ -571,10 +600,11 @@ void Gimbalc::ControlLoop()
 	// usart_printf("%d %d\r\n", protect_flag_, rc_protect_flag_);
 	// usart_printf("%.1f\r\n", motors[YAW].pole_ * YawSMC.u / 2.0);
 	// usart_printf("%.1f,%.1f\r\n", yaw_target_angle_, motors[YAW].measure_angle_); //measure一直是0
-usart_printf("%.1f,%.1f\r\n", motors[YAW].angle_ecd_, motors[YAW].angle_imu_);
+// usart_printf("%.1f,%.1f\r\n", motors[YAW].angle_ecd_, motors[YAW].angle_imu_);
 	// usart_printf("%d,%d,%d\r\n",motors[YAW].is_motor_online_ , IS_IMU_OK, rc_protect_flag_);
 	SendChassisData();
 	SendCurrent();
+	// usart_printf("%d,%d,%.1f,%.1f,%.1f\r\n", nav_receive.is_nav_online_, nav_receive.chassis_motion_mode_, minipc.nav_vx_, minipc.nav_vy_, minipc.nav_vz_);
 }
 
 void Gimbalc::PrintfTest(void)

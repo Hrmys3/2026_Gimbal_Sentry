@@ -4,6 +4,7 @@
 
 #ifndef ROBO_TEST_REMOTEC_H
 #define ROBO_TEST_REMOTEC_H
+#include "minipc.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -11,6 +12,7 @@ extern "C" {
 #include "remoteio.h"
 #include "stm32f4xx_hal.h"
 #include "gimbalc.h"
+// #include "minipc.h"
 
 // //根据实际需要切换遥控器
 // // #define VT13
@@ -202,10 +204,9 @@ public:
 	int8_t FricStatus = CLOSEFRIC;
 	int8_t Last_FricStatus = OPENFRIC;
 
-	int16_t rc_get_new_data_ = 0;//检测键值是否在发送/更新
 	FireMode fire_mode_ = NO_FIRE;
 
-	void GetRcValueFromFsi6x(const uint8_t* rc_data);
+	void GetFsi6xValue(const uint8_t* rc_data);
 	void SmallValueHandle();
 	void portSetYawSpeed(void);
 	void portSetPihSpeed(void);
@@ -222,6 +223,8 @@ public:
 	int16_t getrc_left_horizontal() const{return rc_left_horizontal;}
 	int16_t getrc_left_vertical() const{return rc_left_vertical;}
 	int16_t getrc_right_horizontal() const{return rc_right_horizontal;}
+
+	Remotec() : last_rc_update_tick(0) {}
 
 private:
 	int16_t rc_left_horizontal       = 0;
@@ -240,6 +243,8 @@ private:
 	int16_t rc_switch_D              = 1;
 	int16_t rc_knob_left             = 0;
 	int16_t rc_knob_right            = 0;
+
+	uint32_t last_rc_update_tick;
 };
 extern Remotec MyRemote;
 

@@ -152,7 +152,7 @@ public:
 		{1,1,1,1},
 		{1,1,1,1}
 	};
-	NormalPID ChassisYawPid{0.6,0.0,0.2,1000};
+	NormalPID ChassisYawPid{0.6,0.0,0.2,1000}; //这玩意儿是不是没有哇。。。。。
 
 	SMC YawSMC{20, 150, 0, 0.01, 21, 27, 16384, 0.7, 1};
 
@@ -165,12 +165,12 @@ private:
 	ProtectFlag protect_flag_, last_protect_flag_;
 
 	int8_t is_gimbal_online_;
-	RcProtectFlag rc_protect_flag_;
+	// RcProtectFlag rc_protect_flag_;
 	float pih_ecd_up_limit_ = 170, pih_ecd_low_limit_ = 120, pih_gyr_up_limit_ = 24, pih_gyr_low_limit_ = -24;
 
 	//底盘相关
 	bool chassis_comm_status_;
-	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_;
+	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
 
 	//发射机构相关
 	int8_t warning_, last_warning_; //?
