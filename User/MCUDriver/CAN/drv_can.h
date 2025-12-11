@@ -44,7 +44,7 @@ class CAN
 	void All_Init();
 	void YawSendCurrent(int16_t current);
 	void PitchSendCurrent(int16_t current);
-	void ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t chassis_motion_mode, int8_t is_gimbal_online);
+	void ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t spin_vz, int8_t is_gimbal_online);
 	void ChassisSendGimbalStatus(int16_t yaw, int16_t pitch,int8_t servo_status,int8_t fric_status,int8_t rammer_status ,int8_t is_redrawing);
 	void ShootSendCurrent(int16_t friLc, int16_t friRc, int16_t ramc, int16_t friUc);
  private:

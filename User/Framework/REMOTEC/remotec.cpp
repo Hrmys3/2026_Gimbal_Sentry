@@ -637,33 +637,47 @@ void Remotec::SmallValueHandle()
 	if (abs(rc_right_vertical) < 5)rc_right_vertical = 0;
 }
 
-void Remotec::portSetProtect() { //这里包括遥控器和导航的保护模式
-	if (is_rc_online_ == 0) {
+void Remotec::portSetProtect() {
+	if (HAL_GetTick() - this->last_rc_update_tick > 100) // <--- 新增 判断接收器是否断连
+	{
+		is_rc_online_ = false; // 标记为离线
+	}
+
+	if (is_rc_online_ == false) {
 		rc_protect_flag_ = RC_PROTECT_ON;
 		return;
 	}
 
-	if (control_mode_ == NAV_MODE) {
-		if (nav_receive.is_nav_online_ == 1 && rc_switch_A == LOW) {
-			rc_protect_flag_ = RC_PROTECT_OFF;
-		}
-		else {
+	switch (rc_switch_A) {
+		case HIGH:
 			rc_protect_flag_ = RC_PROTECT_ON;
-		}
-		return;
+			break;
+		case LOW:
+			rc_protect_flag_ = RC_PROTECT_OFF;
+			break;
 	}
 
-	if (control_mode_ == RC_MODE) {
-		switch (rc_switch_A) {
-			case HIGH:
-				rc_protect_flag_ = RC_PROTECT_ON;
-				break;
-			case LOW:
-				rc_protect_flag_ = RC_PROTECT_OFF;
-				break;
-		}
-		return;
-	}
+	// if (control_mode_ == NAV_MODE) {
+	// 	if (nav_receive.is_nav_online_ == 1 && rc_switch_A == LOW) {
+	// 		rc_protect_flag_ = RC_PROTECT_OFF;
+	// 	}
+	// 	else {
+	// 		rc_protect_flag_ = RC_PROTECT_ON;
+	// 	}
+	// 	return;
+	// }
+	//
+	// if (control_mode_ == RC_MODE) {
+	// 	switch (rc_switch_A) {
+	// 		case HIGH:
+	// 			rc_protect_flag_ = RC_PROTECT_ON;
+	// 			break;
+	// 		case LOW:
+	// 			rc_protect_flag_ = RC_PROTECT_OFF;
+	// 			break;
+	// 	}
+	// 	return;
+	// }
 
 	// if (control_mode_ == NAV_MODE) {
 	// 	rc_protect_flag_ = static_cast<RcProtectFlag>(nav_receive.is_nav_online_);
@@ -695,6 +709,7 @@ void Remotec::portSetCarMode(void)
 	// 	// chassis_motion_mode_ = static_cast<ChassisMotionMode>(nav_receive.chassis_motion_mode_);
 	// }
 	// else {
+	//以下原逻辑OK
 		switch(rc_switch_B) {
 			case HIGH:
 				chassis_motion_mode_ = FOLLOW;
@@ -703,6 +718,7 @@ void Remotec::portSetCarMode(void)
 				chassis_motion_mode_ = SPIN;
 				break;
 		}
+	//done
 	// }
 	// if (rc_switch_B == HIGH)
 	// {
@@ -722,13 +738,16 @@ void Remotec::portSetCarMode(void)
  */
 void Remotec::portSetYawSpeed(void)
 {
-	if (control_mode_ == NAV_MODE) {
-		yaw_speed_ = (float)minipc.nav_vz_ * 360 / 784.0f / 2.0f;
-		// usart_printf("%d,%.1f\r\n", minipc.nav_vz_,yaw_speed_); //OK
-	}
-	else {
-		yaw_speed_ = -(float)rc_right_horizontal * 360 / 784.0f;
-	}
+	// if (control_mode_ == NAV_MODE) {
+	// 	yaw_speed_ = (float)minipc.nav_vz_ * 360 / 784.0f / 2.0f;
+	// 	// usart_printf("%d,%.1f\r\n", minipc.nav_vz_,yaw_speed_); //OK
+	// }
+	// else {
+
+			yaw_speed_ = -(float)rc_right_horizontal * 360 / 784.0f;
+
+	//
+	// }
 }
 
 /**
@@ -738,12 +757,12 @@ void Remotec::portSetYawSpeed(void)
  */
 void Remotec::portSetPihSpeed(void)
 {
-	if (control_mode_ == NAV_MODE) {
-
-	}
-	else {
+	// if (control_mode_ == NAV_MODE) {
+	//
+	// }
+	// else {
 		pih_speed_ = (float)rc_right_vertical * 360 / 784.0f;
-	}
+	// }
 }
 
 /**
@@ -753,12 +772,12 @@ void Remotec::portSetPihSpeed(void)
  */
 void Remotec::portSetVx(void)
 {
-	if (control_mode_ == NAV_MODE) {
-		vx_ = - (float)minipc.nav_vx_ * 200.0f / 784.0f / 5.0;
-	}
-	else {
-		vx_ = (float)rc_left_horizontal * 200.0f / 784.0f;
-	}
+	// if (control_mode_ == NAV_MODE) {
+	// 	vx_ = - (float)minipc.nav_vx_ * 200.0f / 784.0f / 5.0;
+	// }
+	// else {
+		vx_ = (float)rc_left_horizontal * 200.0f / 784.0f; //-200~199.74
+	// }
 }
 
 /**
@@ -768,12 +787,12 @@ void Remotec::portSetVx(void)
  */
 void Remotec::portSetVy(void)
 {
-	if (control_mode_ == NAV_MODE) {
-		vy_ = (float)minipc.nav_vy_ * 200.0f / 784.0f / 5.0;
-	}
-	else {
+	// if (control_mode_ == NAV_MODE) {
+	// 	vy_ = (float)minipc.nav_vy_ * 200.0f / 784.0f / 5.0;
+	// }
+	// else {
 		vy_ = (float)rc_left_vertical * 200.0f / 784.0f;
-	}
+	// }
 }
 
 
@@ -838,24 +857,28 @@ void   Remotec::Update()
 	// 	return;
 	// }
 
-	if (HAL_GetTick() - this->last_rc_update_tick > 100) // <--- 新增
-	{
-		is_rc_online_ = false; // 标记为离线
+	// if (HAL_GetTick() - this->last_rc_update_tick > 100) // <--- 新增
+	// {
+	// 	is_rc_online_ = false; // 标记为离线
+	// 	return;
+	// } //搬到SetProtect里
+
+	// minipc.GetNavData();
+	portSetProtect();
+	if (is_rc_online_ == 0 || rc_protect_flag_ == 0) {
 		return;
 	}
 
-	minipc.GetNavData();
-	portSetProtect();
-	if (rc_protect_flag_ == 0) {
-		return;
-	}
 	portSetControlMode();
-	portSetCarMode();
-	portSetYawSpeed();
-	portSetPihSpeed();
-	portSetVx();
-	portSetVy();
-	portSetFric();
+	if (control_mode_ == RC_MODE) {
+		portSetCarMode();
+		portSetYawSpeed();
+		portSetPihSpeed();
+		portSetVx();
+		portSetVy();
+	}
+
+	portSetFric(); //这个函数还是空的
 }
 
 #endif

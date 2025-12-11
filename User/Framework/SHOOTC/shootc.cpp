@@ -334,7 +334,7 @@ void Shootc::ControlLoop(void) //发弹主循环：模式切换和速率测试
 	}
 	FricUpdateCompute();
 	HeatProtect(); //热量超限保护 - 可选？
-	if (!(gimbal.control_mode_ == AUTOAIM_MODE) || gimbal.control_mode_ == AUTOAIM_MODE && vision_receive.fire == 1){ //自瞄模式下需要上位机发送射击指令
+	if (!(MyRemote.control_mode_ == NAV_MODE) || MyRemote.control_mode_ == NAV_MODE && nav_receive.fire == 1){ //自瞄模式下需要上位机发送射击指令
 		ShootControl();
 	}
 	StuckCheck(); //卡弹检测

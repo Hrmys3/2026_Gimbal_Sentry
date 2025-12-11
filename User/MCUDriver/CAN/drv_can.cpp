@@ -105,7 +105,7 @@ void CAN::PitchSendCurrent(int16_t current) {
     CAN_TxMessage(&hcan1, &tx_msg, send_data);
 }
 
-void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t chassis_motion_mode, int8_t is_gimbal_online) {
+void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t spin_vz, int8_t is_gimbal_online) {
     CAN_TxHeaderTypeDef tx_msg;
     uint8_t send_data[8];
     tx_msg.StdId = CAN_CHASSIS_VAL_ID;
@@ -121,7 +121,7 @@ void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t chassis_moti
     send_data[4] = (vz >> 8);
     send_data[5] = vz & 0xff;
 
-    send_data[6] = chassis_motion_mode; //车的模式
+    send_data[6] = spin_vz;
     send_data[7] = is_gimbal_online; //云台是否在线
     CAN_TxMessage(&hcan1, &tx_msg, send_data);
 }

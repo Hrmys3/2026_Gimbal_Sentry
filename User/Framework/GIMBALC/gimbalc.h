@@ -130,10 +130,12 @@ void SetYawTarget(float Target);
 class Gimbalc
 {
 public:
-	ControlMode control_mode_;
+	// ControlMode control_mode_;
 
 	float yaw_target_angle_, pitch_target_angle_;
 	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 64.0f, yaw_bias_, chassis_vz_;
+	float vx_, vy_, spin_vz_; //上面的vz不知道有什么用
+	//chassis_follow_yaw_target_可以改变随动方向。。。！！！
 	SetRammerStatus set_ram_status_;
 
 	Motor motors[2]
@@ -175,20 +177,22 @@ private:
 	//发射机构相关
 	int8_t warning_, last_warning_; //?
 
-	//视觉相关
-	int8_t last_vision_id_, vision_lost_timer_;
+	//小电脑相关
+	int8_t last_nav_id_, nav_lost_timer_;
 
 	void TargetInit(void);
 	void PitchTargetLimit();
 	void YawEcdClean(void);
 
-	void UpdateTarget(void);
+	void UpdateRcAndNav(void);
+	void UpdateGimbalTarget(void);
+	void ChassisHandle(void);
 	void ControllerParamChoose(int8_t control_mode);
 	void ControllerCompute();
 
 	void ProtectMode();
 
-	void SendChassisData();
+	void SendChassisCmd();
 	void SendCurrent();
 
 };

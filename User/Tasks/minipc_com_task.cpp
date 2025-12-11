@@ -34,7 +34,7 @@
   * @return None
   * @note 此函数负责填充发送数据包并通过串口发送给上位机
   */
-void MinipcComLoop(uint8_t mode)
+void MinipcComLoop()
 {
 //     // 设置数据包头，用于标识数据包开始
 //     send_packet.head[0] = 'E';
@@ -60,7 +60,7 @@ void MinipcComLoop(uint8_t mode)
 //     send_packet.status_data.mode = MyRemote.portIsAutoAim();
 // #endif
 //     // 射击模式（如单发、连发等）
-//     send_packet.status_data.shoot_mode = 1;
+//     send_packet.status_data.fire_mode = 1;
 //     // 云台pitch角度（放大100倍以保留小数精度）
 //     send_packet.status_data.ft_angle = (int16_t)(IMU_NaiveAngle().pitch * 100);
 //
@@ -84,13 +84,20 @@ void MinipcComLoop(uint8_t mode)
 //     //通过USB向上位机发送数据
 //     CDC_Transmit_FS(New_Buf, sizeof(Buf));
 
-    // auto send_data = MiniPC::PrepareVisionSendPacket(mode);  // 封装以上所有逻辑
+    uint8_t control_mode;
+    if (MyRemote.control_mode_ == RC_MODE) {
+        control_mode = 0;
+    }
+    else if (MyRemote.control_mode_ == NAV_MODE) {
+        control_mode = 1;
+    }
+    auto send_data = MiniPC::PrepareNavSendPacket(control_mode);  // 封装以上所有逻辑
 
     // 调试打印（如果需要）
     // print_packet_debug(send_data.data(), send_data.size());
 
     // 发送
-    // CDC_Transmit_FS(send_data.data(), send_data.size());
+    CDC_Transmit_FS(send_data.data(), send_data.size());
 }
 
 /**
@@ -110,7 +117,7 @@ void MinipcComTask(void const* argument)
     for (;;)
     {
         CurrentTime = xTaskGetTickCount();
-        MinipcComLoop(0);
+        MinipcComLoop();
 
         //调试用打印
         // if (CurrentTime - print_time_debug > 100) // 100ms间隔
