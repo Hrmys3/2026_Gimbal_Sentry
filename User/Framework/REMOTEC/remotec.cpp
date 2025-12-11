@@ -15,7 +15,6 @@
 #include "shootc.h"
 #include "drv_can.h"
 #include "servo.h"
-#include "vision_packet.hpp"
 #include "crc.h"
 
 Remotec MyRemote;
@@ -656,35 +655,7 @@ void Remotec::portSetProtect() {
 			rc_protect_flag_ = RC_PROTECT_OFF;
 			break;
 	}
-
-	// if (control_mode_ == NAV_MODE) {
-	// 	if (nav_receive.is_nav_online_ == 1 && rc_switch_A == LOW) {
-	// 		rc_protect_flag_ = RC_PROTECT_OFF;
-	// 	}
-	// 	else {
-	// 		rc_protect_flag_ = RC_PROTECT_ON;
-	// 	}
-	// 	return;
-	// }
-	//
-	// if (control_mode_ == RC_MODE) {
-	// 	switch (rc_switch_A) {
-	// 		case HIGH:
-	// 			rc_protect_flag_ = RC_PROTECT_ON;
-	// 			break;
-	// 		case LOW:
-	// 			rc_protect_flag_ = RC_PROTECT_OFF;
-	// 			break;
-	// 	}
-	// 	return;
-	// }
-
-	// if (control_mode_ == NAV_MODE) {
-	// 	rc_protect_flag_ = static_cast<RcProtectFlag>(nav_receive.is_nav_online_);
-	// }
 }
-
-
 
 void Remotec::portSetControlMode() {
 	switch (rc_switch_D) {
@@ -699,35 +670,14 @@ void Remotec::portSetControlMode() {
 
 void Remotec::portSetCarMode(void)
 {
-	// if (control_mode_ == NAV_MODE) {
-	// 	if (nav_receive.chassis_motion_mode_ == 1) {
-	// 		chassis_motion_mode_ = FOLLOW;
-	// 	}
-	// 	// else if (nav_receive.chassis_motion_mode_ == 2) {
-	// 	// 	chassis_motion_mode_ = SPIN;
-	// 	// }
-	// 	// chassis_motion_mode_ = static_cast<ChassisMotionMode>(nav_receive.chassis_motion_mode_);
-	// }
-	// else {
-	//以下原逻辑OK
-		switch(rc_switch_B) {
-			case HIGH:
-				chassis_motion_mode_ = FOLLOW;
-				break;
-			case LOW:
-				chassis_motion_mode_ = SPIN;
-				break;
-		}
-	//done
-	// }
-	// if (rc_switch_B == HIGH)
-	// {
-	// 	chassis_motion_mode_ = FOLLOW;
-	// }
-	// else if (rc_switch_B == LOW)
-	// {
-	// 	chassis_motion_mode_ = SPIN;
-	// }
+	switch(rc_switch_B) {
+		case HIGH:
+			chassis_motion_mode_ = FOLLOW;
+			break;
+		case LOW:
+			chassis_motion_mode_ = SPIN;
+			break;
+	}
 	last_chassis_motion_mode_ = chassis_motion_mode_;
 }
 
@@ -738,16 +688,7 @@ void Remotec::portSetCarMode(void)
  */
 void Remotec::portSetYawSpeed(void)
 {
-	// if (control_mode_ == NAV_MODE) {
-	// 	yaw_speed_ = (float)minipc.nav_vz_ * 360 / 784.0f / 2.0f;
-	// 	// usart_printf("%d,%.1f\r\n", minipc.nav_vz_,yaw_speed_); //OK
-	// }
-	// else {
-
-			yaw_speed_ = -(float)rc_right_horizontal * 360 / 784.0f;
-
-	//
-	// }
+	yaw_speed_ = -(float)rc_right_horizontal * 360 / 784.0f;
 }
 
 /**
@@ -757,12 +698,7 @@ void Remotec::portSetYawSpeed(void)
  */
 void Remotec::portSetPihSpeed(void)
 {
-	// if (control_mode_ == NAV_MODE) {
-	//
-	// }
-	// else {
-		pih_speed_ = (float)rc_right_vertical * 360 / 784.0f;
-	// }
+	pih_speed_ = (float)rc_right_vertical * 360 / 784.0f;
 }
 
 /**
@@ -772,12 +708,7 @@ void Remotec::portSetPihSpeed(void)
  */
 void Remotec::portSetVx(void)
 {
-	// if (control_mode_ == NAV_MODE) {
-	// 	vx_ = - (float)minipc.nav_vx_ * 200.0f / 784.0f / 5.0;
-	// }
-	// else {
-		vx_ = (float)rc_left_horizontal * 200.0f / 784.0f; //-200~199.74
-	// }
+	vx_ = (float)rc_left_horizontal * 200.0f / 784.0f; //-200~199.74
 }
 
 /**
@@ -787,12 +718,7 @@ void Remotec::portSetVx(void)
  */
 void Remotec::portSetVy(void)
 {
-	// if (control_mode_ == NAV_MODE) {
-	// 	vy_ = (float)minipc.nav_vy_ * 200.0f / 784.0f / 5.0;
-	// }
-	// else {
-		vy_ = (float)rc_left_vertical * 200.0f / 784.0f;
-	// }
+	vy_ = (float)rc_left_vertical * 200.0f / 784.0f;
 }
 
 
@@ -801,39 +727,39 @@ void Remotec::portSetVy(void)
  * @param[in] none
  * @retval none
  */
-void Remotec::portSetFric(void)
-{
-	// if (rc_switch_D == HIGH)
-	// {
-	// 	FricStatus = CLOSEFRIC;
-	// }
-	// else if (rc_switch_D == LOW)
-	// {
-	// 	FricStatus = OPENFRIC;
-	// }
-	// Last_FricStatus = FricStatus;
-}
+// void Remotec::portSetFric(void) //哨兵先不用这个函数
+// {
+// 	// if (rc_switch_D == HIGH)
+// 	// {
+// 	// 	FricStatus = CLOSEFRIC;
+// 	// }
+// 	// else if (rc_switch_D == LOW)
+// 	// {
+// 	// 	FricStatus = OPENFRIC;
+// 	// }
+// 	// Last_FricStatus = FricStatus;
+// }
 
 /**
  * @brief 设置发射模式
  * @param[in] none
  * @retval none
  */
-void Remotec::portSetFireMode(void)
-{
-	// if (rc_switch_A == HIGH && rc_switch_A_Last == HIGH)
-	// {
-	// 	fire_mode_ = NO_FIRE;
-	// }
-	// if (rc_switch_A == LOW && rc_switch_A_Last == HIGH)
-	// {
-	// 	fire_mode_ = SINGLE;
-	// }
-	// if (rc_switch_A == LOW && rc_switch_A_Last == LOW)
-	// {
-	// 	fire_mode_ = CONTINUOUS;
-	// }
-}
+// void Remotec::portSetFireMode(void)
+// {
+// 	// if (rc_switch_A == HIGH && rc_switch_A_Last == HIGH)
+// 	// {
+// 	// 	fire_mode_ = NO_FIRE;
+// 	// }
+// 	// if (rc_switch_A == LOW && rc_switch_A_Last == HIGH)
+// 	// {
+// 	// 	fire_mode_ = SINGLE;
+// 	// }
+// 	// if (rc_switch_A == LOW && rc_switch_A_Last == LOW)
+// 	// {
+// 	// 	fire_mode_ = CONTINUOUS;
+// 	// }
+// }
 
 /**
  * @brief 更新遥控器所有状态
@@ -842,28 +768,6 @@ void Remotec::portSetFireMode(void)
  */
 void   Remotec::Update()
 {
-	// rc_get_new_data_++;
-	// if (rc_get_new_data_ > 50)
-	// {
-	// 	is_rc_online_ = 0;
-	// }
-	// else is_rc_online_ = 1;
-	//
-	// if (rc_get_new_data_ == 1000) {
-	// 	rc_get_new_data_ = 51;
-	// }
-	//
-	// if (is_rc_online_ == 0) {
-	// 	return;
-	// }
-
-	// if (HAL_GetTick() - this->last_rc_update_tick > 100) // <--- 新增
-	// {
-	// 	is_rc_online_ = false; // 标记为离线
-	// 	return;
-	// } //搬到SetProtect里
-
-	// minipc.GetNavData();
 	portSetProtect();
 	if (is_rc_online_ == 0 || rc_protect_flag_ == 0) {
 		return;
@@ -878,7 +782,7 @@ void   Remotec::Update()
 		portSetVy();
 	}
 
-	portSetFric(); //这个函数还是空的
+	// portSetFric(); //这个函数还是空的
 }
 
 #endif

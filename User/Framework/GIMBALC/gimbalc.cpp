@@ -101,8 +101,8 @@ void Gimbalc::UpdateGimbalTarget(void) //根据遥控器或者上位机的数据
 	chassis_vz_ = -ChassisYawPid.Out; //这是啥呀？ 这个为啥在云台这里？
 
 	//1. 更新目标值
-	// if (protect_flag_ == PROTECT_OFF) //非保护模式 没必要又这个判断？
-	// {
+	if (protect_flag_ == PROTECT_OFF) //非保护模式 没必要又这个判断？
+	{
 		switch (MyRemote.control_mode_) {
 			// case KEY_MODE:
 			case RC_MODE:
@@ -110,7 +110,7 @@ void Gimbalc::UpdateGimbalTarget(void) //根据遥控器或者上位机的数据
 				pitch_target_angle_ += MyRemote.pih_speed_ * 5 / 1000;
 				break;
 
-			// case AUTOAIM_MODE:
+				// case AUTOAIM_MODE:
 			case NAV_MODE:
 				if (nav_receive.control == 1)
 				{
@@ -204,7 +204,7 @@ void Gimbalc::UpdateGimbalTarget(void) //根据遥控器或者上位机的数据
 		//YawTarget限幅，避免疯转
 	if (yaw_target_angle_ - motors[YAW].measure_angle_ > 80) yaw_target_angle_ = motors[YAW].measure_angle_ + 80;
 	if (yaw_target_angle_ - motors[YAW].measure_angle_ < -80) yaw_target_angle_ = motors[YAW].measure_angle_ - 80;
-	// }
+	}
 
 	// //TODO: 自瞄同时小陀螺时，调整Target模拟前馈补偿
 	// // if(CarMode == TUOLUO && Zimiao == 1) YawMotorAllAngel.Algorithml = NOMEL;
@@ -266,6 +266,7 @@ void Gimbalc::ChassisHandle() {
 	// switch (chassis_motion_mode_)
 	// {
 	// 	default://随动
+	//确认传给底盘的小陀螺速度，并进行yaw编码器重置处理
 	if (chassis_motion_mode_ == FOLLOW)
 	{
 		if (last_chassis_motion_mode_ != FOLLOW)
@@ -275,39 +276,42 @@ void Gimbalc::ChassisHandle() {
 
 		if (chassis_follow_yaw_target_ - motors[YAW].angle_ecd_ > 180) chassis_follow_yaw_target_ -= 360; //加减2π
 		if (motors[YAW].angle_ecd_ - chassis_follow_yaw_target_ > 180) chassis_follow_yaw_target_ += 360;//优弧劣弧处理
-		// yaw_bias_ = chassis_follow_yaw_target_;
 		ChassisYawPid.Target = chassis_follow_yaw_target_; //YAW_Bias
 	}
-	else if (chassis_motion_mode_ == SPIN)
+	else if (MyRemote.control_mode_ == RC_MODE && chassis_motion_mode_ == SPIN
+		|| MyRemote.control_mode_ == NAV_MODE && nav_receive.nav_flag == 0)
 	{
 		YawEcdClean();
-		// chassis_vz_ = -50.0f; //恒速小陀螺？？？
+		chassis_vz_ = -20.0f; //-50.0f; //恒速小陀螺 要的要的要的
+	}
+	else if (MyRemote.control_mode_ == NAV_MODE && nav_receive.nav_flag == 1) {
+		chassis_vz_ = - nav_receive.spin_vz;
 	}
 
 	last_chassis_motion_mode_ = chassis_motion_mode_;
 
-	//确认要传给底盘的x、y、小陀螺速度
+	//确认要传给底盘的x、y速度
 	if (MyRemote.control_mode_ == RC_MODE) {
 		vx_ = MyRemote.vx_;
 		vy_ = MyRemote.vy_;
-		if (MyRemote.chassis_motion_mode_ == FOLLOW) {
-			spin_vz_ = 0;
-		}
-		else if (MyRemote.chassis_motion_mode_ == SPIN) {
-			spin_vz_ = 100.0f;
-		}
+		// if (MyRemote.chassis_motion_mode_ == FOLLOW) {
+		// 	// spin_vz_ = 0;
+		// 	chassis_vz_ = 0;
+		// }
+		// else if (MyRemote.chassis_motion_mode_ == SPIN) {
+		// 	spin_vz_ = 100.0f;
+		// }
 	}
-
 	else if (MyRemote.control_mode_ == NAV_MODE) {
 		if (nav_receive.nav_flag == 0) {
 			vx_ = 0;
 			vy_ = 0;
-			spin_vz_ = 100.0f;
+			// spin_vz_ = 100.0f;
 		}
 		else if (nav_receive.nav_flag == 1) {
 			vx_ = nav_receive.vx * 200.0 / 10.0f;
 			vy_ = nav_receive.vy * 200.0 / 10.0f;
-			spin_vz_ = nav_receive.spin_vz / 5.0f;
+			// spin_vz_ = nav_receive.spin_vz / 5.0f;
 		}
 	}
 }
@@ -420,19 +424,20 @@ void Gimbalc::ControllerCompute()
 	motors[YAW].UpdateMeasureAngle();
 	motors[PITCH].UpdateMeasureAngle();
 
-	switch (MyRemote.control_mode_) {
-		case KEY_MODE:
-			ControllerParamChoose(KEY_MODE);
-			break;
-		case RC_MODE:
-			ControllerParamChoose(RC_MODE);
-			break;
-		case AUTOAIM_MODE:
-			ControllerParamChoose(AUTOAIM_MODE);
-			break;
-		case NAV_MODE:
-			ControllerParamChoose(NAV_MODE);
-	}
+	// switch (MyRemote.control_mode_) {
+	// 	case KEY_MODE:
+	// 		ControllerParamChoose(KEY_MODE);
+	// 		break;
+	// 	case RC_MODE:
+	// 		ControllerParamChoose(RC_MODE);
+	// 		break;
+	// 	case AUTOAIM_MODE:
+	// 		ControllerParamChoose(AUTOAIM_MODE);
+	// 		break;
+	// 	case NAV_MODE:
+	// 		ControllerParamChoose(NAV_MODE);
+	// }
+	ControllerParamChoose(MyRemote.control_mode_);
 
 	//在小陀螺+自瞄模式下进一步更新部分参数
 	if(MyRemote.control_mode_ == NAV_MODE && chassis_motion_mode_ == SPIN && nav_receive.control == 1)
@@ -484,7 +489,7 @@ void Gimbalc::ControllerCompute()
 
 void Gimbalc::ProtectMode()
 {
-	if(!motors[YAW].is_motor_online_ || /*!motors[PITCH].is_motor_online_ ||*/ IS_IMU_OK == 0 || MyRemote.is_rc_online_ == false || MyRemote.rc_protect_flag_ == RC_PROTECT_ON)
+	if(!motors[YAW].is_motor_online_ || !motors[PITCH].is_motor_online_ || IS_IMU_OK == 0 || MyRemote.is_rc_online_ == false || MyRemote.rc_protect_flag_ == RC_PROTECT_ON)
 	{
 		protect_flag_ = PROTECT_ON;
 	}
@@ -496,44 +501,44 @@ void Gimbalc::ProtectMode()
 	//云台非保护模式下，进一步处理发射机构的保护模式
 	if (protect_flag_ == PROTECT_OFF)
 	{
-// 		if(last_warning_ != TOKEY && warning_ == TOKEY)
-// 		{
-// 			set_ram_status_ = OPEN_RAM;
-// 			warning_ = OPENFRIC;
-// #ifdef VT13
-// 			MyRemote.LastProtectMode = OPENFRIC;
-// #elif defined FSI6X
-// 			MyRemote.Last_FricStatus = OPENFRIC;
-// #endif
-// 		}
-//
-// 		switch (warning_)
-// 		{
-// 			case CLOSEFRIC:
-// 			{
-// 				set_ram_status_ = CLOSE_RAM;
-// 				shoot.speed_pids[RAM].Out = 0;
-// 				shoot.FricSpeedClean();
-// 				break;
-// 			}
-//
-// 			case OPENFRIC:
-// 			{
-// 				if (last_warning_ != OPENFRIC || last_protect_flag_ == PROTECT_ON) //不能在断电的时候由连发切单发，且还是有一定幅度的反转 大概10°
-// 				{
-// 					//rammer电机重置
-// 					shoot.speed_pids[RAM].Err_all = 0;
-// 					shoot.ram_pos_pid.Target = 0;
-// 					shoot.ram_pos_pid.Err_all = 0;
-// 					shoot.rammer_flag_ = 0;
-// 					shoot.ShootControl();//通电时默认连发
-// 					shoot.motors[RAM].Clear();
-// 				}
-// 				shoot.FricControl();
-// 				set_ram_status_ = OPEN_RAM;
-// 				break;
-// 			}
-// 		}
+		if(last_warning_ != TOKEY && warning_ == TOKEY)
+		{
+			set_ram_status_ = OPEN_RAM;
+			warning_ = OPENFRIC;
+#ifdef VT13
+			MyRemote.LastProtectMode = OPENFRIC;
+#elif defined FSI6X
+			MyRemote.Last_FricStatus = OPENFRIC;
+#endif
+		}
+
+		switch (warning_)
+		{
+			case CLOSEFRIC:
+			{
+				set_ram_status_ = CLOSE_RAM;
+				shoot.speed_pids[RAM].Out = 0;
+				shoot.FricSpeedClean();
+				break;
+			}
+
+			case OPENFRIC:
+			{
+				if (last_warning_ != OPENFRIC || last_protect_flag_ == PROTECT_ON) //不能在断电的时候由连发切单发，且还是有一定幅度的反转 大概10°
+				{
+					//rammer电机重置
+					shoot.speed_pids[RAM].Err_all = 0;
+					shoot.ram_pos_pid.Target = 0;
+					shoot.ram_pos_pid.Err_all = 0;
+					shoot.rammer_flag_ = 0;
+					shoot.ShootControl();//通电时默认连发
+					shoot.motors[RAM].Clear();
+				}
+				shoot.FricControl();
+				set_ram_status_ = OPEN_RAM;
+				break;
+			}
+		}
 	}
 
 	//云台开启保护模式，发射机构也开启保护模式
@@ -569,8 +574,8 @@ void Gimbalc::SendChassisCmd()
 	{
 		MyRemote.vx_ = 0;
 		MyRemote.vy_ = 0;
-		// chassis_vz_ = 0; //?啥呀
-		spin_vz_ = 0;
+		chassis_vz_ = 0;
+		// spin_vz_ = 0;
 		is_gimbal_online_ = 0;
 	}
 
@@ -604,24 +609,26 @@ void Gimbalc::SendChassisCmd()
 	if (MyRemote.rc_ctrl_.key.R.Now_State) set_ram_status_  = CRAZY_RAM;
 #endif
 
-	// switch (chassis_comm_status_) //0 1 错开发送，避免挤占can通道
-	// {
-	// 	case 0:
+	switch (chassis_comm_status_) //0 1 错开发送，避免挤占can通道
+	{
+		case 0:
 			// can.ChassisSendCmd(MyRemote.vx_*2,MyRemote.vy_*2, chassis_vz_*0.8, chassis_motion_mode_,is_gimbal_online_ ); //错开发送
-			// chassis_comm_status_ = 1;
-// 			break;
-// 		case 1:
+			can.ChassisSendCmd(vx_*2,vy_*2, chassis_vz_*0.8, 0, is_gimbal_online_ );
+			chassis_comm_status_ = 1;
+			break;
+		case 1:
 // #ifdef VT13
-// 			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, MyRemote.portIsRedrawing());//累计误差消除  portIsToSentry()机间通信没用
+			// can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, MyRemote.portIsRedrawing());//累计误差消除  portIsToSentry()机间通信没用
+			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, 0);
 // #elif defined FSI6X
 // 			can.ChassisSendGimbalStatus(-(motors[YAW].angle_ecd_ - yaw_bias_), 0, Servo_GetStatus(), shoot.GetFricStatus() & shoot.motors[FRIC_L].is_motor_online_ & shoot.motors[FRIC_R].is_motor_online_, set_ram_status_ & shoot.is_fire_permitted_, 0);//累计误差消除  portIsToSentry()机间通信没用
 // #endif
-// 			chassis_comm_status_ = 0;
-// 			break;
-// 	}
+			chassis_comm_status_ = 0;
+			break;
+	}
 	// can.ChassisSendCmd(MyRemote.vx_ * 2 ,MyRemote.vy_ * 2,motors[YAW].angle_ecd_ - yaw_bias_, chassis_motion_mode_, is_gimbal_online_ );
 	// can.ChassisSendCmd(MyRemote.vx_ * 2 ,MyRemote.vy_ * 2,yaw_relative, chassis_motion_mode_, is_gimbal_online_ );
-	can.ChassisSendCmd(vx_ * 2 ,vy_ * 2,yaw_relative, spin_vz_, is_gimbal_online_ );
+	// can.ChassisSendCmd(vx_ * 2 ,vy_ * 2,yaw_relative, spin_vz_, is_gimbal_online_ );
 	// usart_printf("%.2f,%.2f\r\n", MyRemote.vx_, MyRemote.vy_); //均-200~199.74
 }
 
@@ -641,18 +648,18 @@ void Gimbalc::SendCurrent()
 		break;
 	}
 
-	//选择pitch的算法
-	// switch (motors[PITCH].controller_)
-	// {
-	// case MATLAB_PID: //一般使用该模式
-	// 	can.PitchSendCurrent(motors[PITCH].pole_ * Pid_Out.PihCurrent);
-	// 	break;
-	// case NORMAL_PID:
-	// 	can.PitchSendCurrent(motors[PITCH].pole_ * speed_pid[PITCH].Out);
-	// 	break;
-	// }
+	// 选择pitch的算法
+	 switch (motors[PITCH].controller_)
+	 {
+	 case MATLAB_PID: //一般使用该模式
+	 	can.PitchSendCurrent(motors[PITCH].pole_ * Pid_Out.PihCurrent);
+	 	break;
+	 case NORMAL_PID:
+	 	can.PitchSendCurrent(motors[PITCH].pole_ * speed_pid[PITCH].Out);
+	 	break;
+	 }
 
-	// can.ShootSendCurrent(shoot.speed_pids[FRIC_L].Out,shoot.speed_pids[FRIC_R].Out,shoot.speed_pids[RAM].Out,0);
+	 can.ShootSendCurrent(shoot.speed_pids[FRIC_L].Out,shoot.speed_pids[FRIC_R].Out,shoot.speed_pids[RAM].Out,0);
 }
 
 //matlab生成控制器 先用一个大循环，后期移植到task
@@ -672,7 +679,7 @@ void Gimbalc::ControlLoop() {
 
 void Gimbalc::PrintfTest(void)
 {
-
+	// usart_printf("%.2f\r\n", motors[YAW].angle_ecd_);
 } //放一些常用的打印
 
 //以下是改变随动方向的函数接口

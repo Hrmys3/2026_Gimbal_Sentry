@@ -53,17 +53,6 @@ enum ControllerChoose : int8_t {
 	SLIDING = 3 //滑模控制器
 };
 
-//模式赋值
-// #define ZIYOU  1
-// #define STOP 1 //急停
-// #define FOLLOW  3
-// #define SPIN  2
-
-// #define SPIN 4
-// #define CAR_PROTECT 5
-// #define RC_OFFLINE 6
-//
-
 enum ChassisMotionMode : int8_t
 {
 	OFF = 1, //目前使用vt13遥控器，将该键位设置为保护模式，故这里设置为OFF模式
@@ -130,17 +119,16 @@ void SetYawTarget(float Target);
 class Gimbalc
 {
 public:
-	// ControlMode control_mode_;
-
 	float yaw_target_angle_, pitch_target_angle_;
-	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 64.0f, yaw_bias_, chassis_vz_;
+	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 103.0f, yaw_bias_, chassis_vz_;
+
 	float vx_, vy_, spin_vz_; //上面的vz不知道有什么用
 	//chassis_follow_yaw_target_可以改变随动方向。。。！！！
 	SetRammerStatus set_ram_status_;
 
 	Motor motors[2]
 	{
-		{GYR_MODE,SLIDING,&hcan1,1.0,8192.0f,1,CAN_YAW_RCV_ID}, //这里也要改哇！！！
+		{GYR_MODE,SLIDING,&hcan2,1.0,8192.0f,1,CAN_YAW_RCV_ID}, //这里也要改哇！！！
 		{GYR_MODE,MATLAB_PID,&hcan1,1.0,8192.0f,-1,CAN_PIH_RCV_ID},
 	};
 
@@ -167,7 +155,6 @@ private:
 	ProtectFlag protect_flag_, last_protect_flag_;
 
 	int8_t is_gimbal_online_;
-	// RcProtectFlag rc_protect_flag_;
 	float pih_ecd_up_limit_ = 170, pih_ecd_low_limit_ = 120, pih_gyr_up_limit_ = 24, pih_gyr_low_limit_ = -24;
 
 	//底盘相关

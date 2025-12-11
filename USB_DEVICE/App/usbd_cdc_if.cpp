@@ -25,7 +25,6 @@
 //#include "VisionCom.h"
 #include "debugc.h"
 #include "crc.h"
-#include "vision_packet.hpp"
 #include "minipc.h"
 /* USER CODE END INCLUDE */
 

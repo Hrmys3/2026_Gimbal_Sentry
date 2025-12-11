@@ -2,7 +2,6 @@
 // Updated by 2b-superman on 2025/10/04.
 //
 
-#include "vision_packet.hpp"
 #include "crc.h"
 #include "minipc_com_task.h"
 #include "FreeRTOS.h"
@@ -20,14 +19,6 @@
 #include "usbd_cdc.h"
 #include "minipc.h"
 
-// 声明接收数据包结构体变量
-// extern ReceivePacket vision_packet;
-
-// 定义发送数据包结构体变量，用于存储要发送给上位机的数据
-// SendPacket send_packet;
-// uint8_t Buf[sizeof(SendPacket)];
-// uint8_t New_Buf[sizeof(Buf)];
-
 /**
   * @brief 视觉通信循环函数
   * @param mode: 当前工作模式，决定发送数据类型
@@ -36,54 +27,6 @@
   */
 void MinipcComLoop()
 {
-//     // 设置数据包头，用于标识数据包开始
-//     send_packet.head[0] = 'E';
-//     send_packet.head[1] = 'G';
-//
-//     // 发送四元数数据（用于姿态传输）
-//     // send_packet.data_type = 0;  // 数据类型标识：0表示四元数数据
-//
-//     // 从IMU获取四元数并转换为int16类型（放大1000倍以保留小数精度）
-//     send_packet.quaternion_data.qw = (int16_t)(QEKF_INS.q[0] * 1000);
-//     send_packet.quaternion_data.qx = (int16_t)(QEKF_INS.q[1] * 1000);
-//     send_packet.quaternion_data.qy = (int16_t)(QEKF_INS.q[2] * 1000);
-//     send_packet.quaternion_data.qz = (int16_t)(QEKF_INS.q[3] * 1000);
-//
-//     // 发送状态数据（用于状态传输）
-//     // send_packet.data_type = 1;  // 数据类型标识：1表示状态数据
-//
-//     // 填充状态数据（子弹速度放大100倍以保留小数精度）
-//     send_packet.status_data.bullet_speed = (int16_t)(judge.shoot_spd_now * 100);
-//     //if (send_packet.status_data.bullet_speed == 0) send_packet.status_data.bullet_speed = (int16_t)3000; //通信测试用
-//     // 当前工作模式：是否自瞄
-// #ifdef VT13
-//     send_packet.status_data.mode = MyRemote.portIsAutoAim();
-// #endif
-//     // 射击模式（如单发、连发等）
-//     send_packet.status_data.fire_mode = 1;
-//     // 云台pitch角度（放大100倍以保留小数精度）
-//     send_packet.status_data.ft_angle = (int16_t)(IMU_NaiveAngle().pitch * 100);
-//
-//     // 计算CRC校验值并填充到数据包末尾（排除CRC字段本身）
-//     Append_CRC16_Check_Sum((uint8_t*)&send_packet, sizeof(SendPacket));
-//
-//     //测试数据包末尾是否是crc校验值
-//     // uint16_t calculated_crc = 0;
-//     // uint8_t* packet_end = (uint8_t*)&send_packet + sizeof(SendPacket) - 2;
-//     // calculated_crc = *(uint16_t*)packet_end;
-//     // usart_printf("%02x\r\n", calculated_crc);
-//
-//     std::copy(reinterpret_cast<const uint8_t*>(&send_packet),
-//        reinterpret_cast<const uint8_t*>(&send_packet) + sizeof (SendPacket),Buf);
-//
-//     // 将数据包复制到发送缓冲区
-//     memcpy(New_Buf, Buf, sizeof(SendPacket));
-//
-//     //print_packet_debug(New_Buf, sizeof(New_Buf)); //调试用打印
-//
-//     //通过USB向上位机发送数据
-//     CDC_Transmit_FS(New_Buf, sizeof(Buf));
-
     uint8_t control_mode;
     if (MyRemote.control_mode_ == RC_MODE) {
         control_mode = 0;

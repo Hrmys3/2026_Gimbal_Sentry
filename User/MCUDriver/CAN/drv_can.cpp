@@ -70,22 +70,33 @@ void CAN::All_Init(void) {
 }
 
 void CAN::YawSendCurrent(int16_t current) {
+    // CAN_TxHeaderTypeDef tx_msg;
+    // uint32_t send_mail_box = 0;
+    // uint8_t send_data[8];
+    // tx_msg.StdId = CAN_YAW_SEND_ID;
+    // tx_msg.IDE = CAN_ID_STD;
+    // tx_msg.RTR = CAN_RTR_DATA;
+    // // tx_msg.DLC = 0x02;
+    // // send_data[0] = (current >> 8);
+    // // send_data[1] = current & 0xff;
+    // tx_msg.DLC = 0x04;
+    // send_data[0] = 0;
+    // send_data[1] = 0;
+    // send_data[2] = (current >> 8);
+    // send_data[3] = current & 0xff;
+    //
+    // CAN_TxMessage(&hcan1, &tx_msg, send_data);
     CAN_TxHeaderTypeDef tx_msg;
     uint32_t send_mail_box = 0;
     uint8_t send_data[8];
     tx_msg.StdId = CAN_YAW_SEND_ID;
     tx_msg.IDE = CAN_ID_STD;
     tx_msg.RTR = CAN_RTR_DATA;
-    // tx_msg.DLC = 0x02;
-    // send_data[0] = (current >> 8);
-    // send_data[1] = current & 0xff;
-    tx_msg.DLC = 0x04;
-    send_data[0] = 0;
-    send_data[1] = 0;
-    send_data[2] = (current >> 8);
-    send_data[3] = current & 0xff;
+    tx_msg.DLC = 0x02;
+    send_data[0] = (current >> 8);
+    send_data[1] = current & 0xff;
 
-    CAN_TxMessage(&hcan1, &tx_msg, send_data);
+    CAN_TxMessage(&hcan2, &tx_msg, send_data);
 }
 
 void CAN::PitchSendCurrent(int16_t current) {
@@ -105,7 +116,7 @@ void CAN::PitchSendCurrent(int16_t current) {
     CAN_TxMessage(&hcan1, &tx_msg, send_data);
 }
 
-void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t spin_vz, int8_t is_gimbal_online) {
+void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t chassis_motion_mode, int8_t is_gimbal_online) {
     CAN_TxHeaderTypeDef tx_msg;
     uint8_t send_data[8];
     tx_msg.StdId = CAN_CHASSIS_VAL_ID;
@@ -121,9 +132,9 @@ void CAN::ChassisSendCmd(int16_t vx, int16_t vy, int16_t vz, int8_t spin_vz, int
     send_data[4] = (vz >> 8);
     send_data[5] = vz & 0xff;
 
-    send_data[6] = spin_vz;
+    send_data[6] = chassis_motion_mode;
     send_data[7] = is_gimbal_online; //云台是否在线
-    CAN_TxMessage(&hcan1, &tx_msg, send_data);
+    CAN_TxMessage(&hcan2, &tx_msg, send_data);
 }
 
 void CAN::ChassisSendGimbalStatus(int16_t yaw, int16_t pitch, int8_t servo_status, int8_t fric_status, int8_t rammer_status,
@@ -146,7 +157,7 @@ void CAN::ChassisSendGimbalStatus(int16_t yaw, int16_t pitch, int8_t servo_statu
 
     send_data[6] = rammer_status;
     send_data[7] = is_redrawing;
-    CAN_TxMessage(&hcan1, &tx_msg, send_data);
+    CAN_TxMessage(&hcan2, &tx_msg, send_data);
 }
 
 void CAN::ShootSendCurrent(int16_t friLc, int16_t friRc, int16_t ramc, int16_t friUc) {
@@ -181,11 +192,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
     {
         for (int i = 0; i < 3; ++i) {
             if (i < 2) {
-                // gimbal.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
-                gimbal.motors[YAW].CanRcvLoop(hcan,RxMeg.StdId,recvData);
+                gimbal.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
+                // gimbal.motors[YAW].CanRcvLoop(hcan,RxMeg.StdId,recvData);
                 gimbal.motors[i].timer++;
             }
-            // shoot.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
+            shoot.motors[i].CanRcvLoop(hcan,RxMeg.StdId,recvData);
             shoot.motors[i].timer++;
         }
         if (hcan->Instance == CAN2) {

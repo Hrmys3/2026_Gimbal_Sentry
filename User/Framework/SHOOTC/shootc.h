@@ -11,7 +11,6 @@
 #include "normal_pid.h"
 #include "drv_can.h"
 #include "gimbalc.h"
-#include "vision_packet.hpp"
 #include "motor_gm6020.h"
 #include "minipc.h"
 
