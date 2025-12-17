@@ -681,6 +681,7 @@ void Gimbalc::ControlLoop() {
 void Gimbalc::PrintfTest(void)
 {
 	// usart_printf("%.2f\r\n", motors[YAW].angle_ecd_);
+	usart_printf("%.2f,%.2f\r\n", motors[YAW].angle_imu_,motors[PITCH].angle_imu_);
 } //放一些常用的打印
 
 //以下是改变随动方向的函数接口
