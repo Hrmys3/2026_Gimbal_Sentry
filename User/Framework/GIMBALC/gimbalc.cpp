@@ -44,13 +44,13 @@ Gimbalc::Gimbalc()
 
 }
 
-void Gimbalc::YawEcdClean(void) //无问题
+void Gimbalc::YawEcdClean(void)
 {
 	motors[YAW].angle_all_ = 0;
 	motors[YAW].now_angle_ = 0;
 	motors[YAW].angle_ecd_ = motors[YAW].angle_can_ * 360.0f / (8192.0f);
 	ChassisYawPid.Err_all = 0;
-} //ecd重置
+}
 
 void Gimbalc::UpdateRcAndNav(void) {
 	MyRemote.Update();
@@ -66,7 +66,7 @@ void Gimbalc::UpdateRcAndNav(void) {
 	}
 }
 
-void Gimbalc::UpdateGimbalTarget(void) //根据遥控器或者上位机的数据更新yaw轴和pitch轴的目标角度
+void Gimbalc::SetGimbalTarget(void) //根据遥控器或者上位机的数据更新yaw轴和pitch轴的目标角度
 {
 	// MyRemote.Update(); //移到loop
 	// usart_printf("33\r\n"); //OK
@@ -98,7 +98,7 @@ void Gimbalc::UpdateGimbalTarget(void) //根据遥控器或者上位机的数据
 	// 		break;
 	// }
 
-	chassis_vz_ = -ChassisYawPid.Out; //这是啥呀？ 这个为啥在云台这里？
+	chassis_vz_ = -ChassisYawPid.Out; // 移给ChassisHandle?
 
 	//1. 更新目标值
 	if (protect_flag_ == PROTECT_OFF) //非保护模式 没必要又这个判断？
@@ -374,7 +374,7 @@ void Gimbalc::ControllerParamChoose(int8_t control_mode)
 		}
 
 		case RC_MODE: //遥控器模式
-		case NAV_MODE:
+		// case NAV_MODE:
 		{
 			YawSMC.C = 20; //23 //25
 			YawSMC.K = 170; //160
@@ -393,7 +393,8 @@ void Gimbalc::ControllerParamChoose(int8_t control_mode)
 			break;
 		}
 
-		case AUTOAIM_MODE: //自瞄模式
+		// case AUTOAIM_MODE: //自瞄模式
+		case NAV_MODE:
 		{
 			YawSMC.C = 12;
 			YawSMC.K = 120;
@@ -567,7 +568,7 @@ void Gimbalc::ProtectMode()
 	last_protect_flag_ = protect_flag_;
 }
 
-void Gimbalc::SendChassisCmd()
+void Gimbalc::SendChassisData()
 {
 	is_gimbal_online_ = 0xff;
 	if (protect_flag_ == PROTECT_ON)
@@ -603,7 +604,7 @@ void Gimbalc::SendChassisCmd()
 	// last_yaw_relative = yaw_relative; //没效果
 
 	//处理小陀螺速度为int8_t类型，以便通过can通信发送给底盘
-	spin_vz_ = (int8_t) spin_vz_ / 10;
+	// spin_vz_ = (int8_t) spin_vz_ / 10;
 
 #ifdef VT13
 	if (MyRemote.rc_ctrl_.key.R.Now_State) set_ram_status_  = CRAZY_RAM;
@@ -668,12 +669,12 @@ void Gimbalc::ControlLoop() {
 	PrintfTest();
 
 	UpdateRcAndNav();
-	UpdateGimbalTarget();
+	SetGimbalTarget();
 	ChassisHandle();
 	ControllerCompute();
 	ProtectMode();
 
-	SendChassisCmd();
+	SendChassisData();
 	SendCurrent();
 }
 

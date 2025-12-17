@@ -15,21 +15,12 @@ extern "C" {
 #include "normal_pid.h"
 #include "motor_gm6020.h"
 
-////兵种选择
-//#define MECANUM1 1 //老麦轮 √ 已退休
-//#define MECANUM2 2 //新麦轮 √
-//#define OMNI 3 //全向轮
-//#define HERO 4 //英雄云台 √
-//#define BALANCE 5//平衡步兵
-//
-//#define GIMBAL OMNI
-
 enum MeasureFeedbackMode : int8_t {
 	ECD_MODE = 0, //ChassisYaw、fric和ram均采用编码器模式
 	GYR_MODE = 1  //yaw和pitch均采用陀螺仪模式
 };
 
-enum GimbalWhichAngle : int8_t { //单云台，不包含发射机构
+enum GimbalWhichAngle : int8_t {
 	YAW = 0,
 	PITCH = 1
 };
@@ -55,14 +46,16 @@ enum ControllerChoose : int8_t {
 
 enum ChassisMotionMode : int8_t
 {
-	OFF = 1, //目前使用vt13遥控器，将该键位设置为保护模式，故这里设置为OFF模式
+	OFF = 1, //测试时可能暂时将key档设置为保护模式，故这里新增OFF模式
 	FOLLOW = 3,
 	SPIN = 2
 };
 
+// lyh留：由于原先保护模式的命名也经常让我看不懂，因此这里作出更改。
+// 目前ON对应0、OFF对应1，可能比较反常。如有更好的想法，欢迎继续更改！
 enum ProtectFlag : int8_t {
-	PROTECT_ON = 0,
-	PROTECT_OFF = 1,
+	PROTECT_ON = 0, // 启用保护模式
+	PROTECT_OFF = 1, // 关闭保护模式
 };
 
 enum RcProtectFlag : int8_t {
@@ -76,18 +69,11 @@ enum FireMode : int8_t {
 	SINGLE = 2
 };
 
-//保护模式赋值
-// #define PROTECT 4 //咋都没用呢！
+// lyh留：这里由于原先命名较为混乱（其实是我看不懂），暂时没有改成较清晰的枚举类型
 #define TOKEY 2 //???
 #define OPENFRIC 3
 #define CLOSEFRIC 1
-// #define PROTECT_ON 0
-// #define PROTECT_OFF 1
 
-// //摩擦轮状态
-// #define CLOSERAMMER 0
-// #define OPENRAMMER 1
-// #define CRAZYRAMMER 2
 enum SetRammerStatus : int8_t {
 	CLOSE_RAM = 0,
 	OPEN_RAM = 1,
@@ -104,14 +90,14 @@ enum GetFricStatus : int8_t {
 	FRIC_ON = 1
 };
 
-//MATLAB_PID相关
+// MATLAB_PID相关
 extern ExtU rtU;
 extern ExtY rtY;
 
 #define Pid_In rtU
 #define Pid_Out rtY
 
-//以下是改变随动方向的函数接口
+// 以下是改变随动方向的函数接口
 int16_t GetChassisTarget(void);
 void SetChassisTarget(int16_t Target);
 void SetYawTarget(float Target);
@@ -120,15 +106,16 @@ class Gimbalc
 {
 public:
 	float yaw_target_angle_, pitch_target_angle_;
-	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 103.0f, yaw_bias_, chassis_vz_;
 
-	float vx_, vy_, spin_vz_; //上面的vz不知道有什么用
-	//chassis_follow_yaw_target_可以改变随动方向。。。！！！
+	// 底盘相关
+	float chassis_dif_gain_ = 15, chassis_follow_yaw_target_ = 103.0f, yaw_bias_, chassis_vz_;
+	float vx_, vy_;
+
 	SetRammerStatus set_ram_status_;
 
 	Motor motors[2]
 	{
-		{GYR_MODE,SLIDING,&hcan2,1.0,8192.0f,1,CAN_YAW_RCV_ID}, //这里也要改哇！！！
+		{GYR_MODE,SLIDING,&hcan2,1.0,8192.0f,1,CAN_YAW_RCV_ID},
 		{GYR_MODE,MATLAB_PID,&hcan1,1.0,8192.0f,-1,CAN_PIH_RCV_ID},
 	};
 
@@ -142,7 +129,7 @@ public:
 		{1,1,1,1},
 		{1,1,1,1}
 	};
-	NormalPID ChassisYawPid{0.6,0.0,0.2,1000}; //这玩意儿是不是没有哇。。。。。
+	NormalPID ChassisYawPid{0.6,0.0,0.2,1000};
 
 	SMC YawSMC{20, 150, 0, 0.01, 21, 27, 16384, 0.7, 1};
 
@@ -157,14 +144,12 @@ private:
 	int8_t is_gimbal_online_;
 	float pih_ecd_up_limit_ = 170, pih_ecd_low_limit_ = 120, pih_gyr_up_limit_ = 24, pih_gyr_low_limit_ = -24;
 
-	//底盘相关
 	bool chassis_comm_status_;
 	ChassisMotionMode chassis_motion_mode_, last_chassis_motion_mode_ = FOLLOW;
 
-	//发射机构相关
-	int8_t warning_, last_warning_; //?
+	// lyh留：以下两个变量语义实在不清晰，暂时保留原命名，如有想法欢迎更改！
+	int8_t warning_, last_warning_;
 
-	//小电脑相关
 	int8_t last_nav_id_, nav_lost_timer_;
 
 	void TargetInit(void);
@@ -172,16 +157,15 @@ private:
 	void YawEcdClean(void);
 
 	void UpdateRcAndNav(void);
-	void UpdateGimbalTarget(void);
+	void SetGimbalTarget(void);
 	void ChassisHandle(void);
 	void ControllerParamChoose(int8_t control_mode);
 	void ControllerCompute();
 
 	void ProtectMode();
 
-	void SendChassisCmd();
+	void SendChassisData();
 	void SendCurrent();
-
 };
 
 extern Gimbalc gimbal;

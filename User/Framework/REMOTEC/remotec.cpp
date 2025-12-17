@@ -293,7 +293,7 @@ void Remotec::portSetVy(void)
 	}
 }
 
-void Remotec::portSetCarMode(void)
+void Remotec::portSetChassisMode(void)
 {
 	portContinuityHandle(&rc_ctrl_.key.V);
 	portContinuityHandle(&rc_ctrl_.key.F);
@@ -445,7 +445,7 @@ void Remotec::Update() //最终调用的更新函数
 
 	SwitchControlMode();
 	portSetProtect();
-	portSetCarMode();
+	portSetChassisMode();
 	portSetVx();
 	portSetVy();
 	portSetPihSpeed();
@@ -668,7 +668,7 @@ void Remotec::portSetControlMode() {
 	}
 }
 
-void Remotec::portSetCarMode(void)
+void Remotec::portSetChassisMode(void)
 {
 	switch(rc_switch_B) {
 		case HIGH:
@@ -775,7 +775,7 @@ void   Remotec::Update()
 
 	portSetControlMode();
 	if (control_mode_ == RC_MODE) {
-		portSetCarMode();
+		portSetChassisMode();
 		portSetYawSpeed();
 		portSetPihSpeed();
 		portSetVx();

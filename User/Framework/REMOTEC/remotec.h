@@ -158,7 +158,7 @@ class Remotec {
 	void portSetPihSpeed(void);
 	void portSetVx(void);
 	void portSetVy(void);
-	void portSetCarMode(void);
+	void portSetChassisMode(void);
 	void portSetProtect(void);
 	void portSetChassisFollow(void);
 	void SwitchControlMode(void);
@@ -212,7 +212,7 @@ public:
 	void portSetPihSpeed(void);
 	void portSetVx(void);
 	void portSetVy(void);
-	void portSetCarMode(void);
+	void portSetChassisMode(void);
 	void portSetFric(void);
 	void portSetFireMode(void);
 	void Update(void);
